@@ -142,7 +142,7 @@ Comment: install-layout specific, not something upstream's own tar.gz/docker ins
      },
      "staticfiles": {
          "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
-@@ -168,7 +172,7 @@
+@@ -167,7 +171,7 @@
      {
          'BACKEND': 'django.template.backends.django.DjangoTemplates',
          'DIRS': [
@@ -151,7 +151,7 @@ Comment: install-layout specific, not something upstream's own tar.gz/docker ins
              os.path.join(PROJECT_ROOT, 'seahub/templates'),
          ],
          'APP_DIRS': True,
-@@ -880,11 +884,7 @@
+@@ -879,11 +883,7 @@
  ###################
  
  # Absolute filesystem path to the directory that will hold thumbnail files.
@@ -166,7 +166,7 @@ Comment: install-layout specific, not something upstream's own tar.gz/docker ins
  
 --- a/seahub/seahub/urls.py
 +++ b/seahub/seahub/urls.py
-@@ -1023,6 +1023,11 @@
+@@ -1015,6 +1015,11 @@
      from django.views.static import serve as static_view
      media_url = settings.MEDIA_URL.strip('/')
      urlpatterns += [
@@ -198,7 +198,7 @@ Comment: install-layout specific, not something upstream's own tar.gz/docker ins
      if os.path.exists(custom_logo_file):
          logo_path = CUSTOM_LOGO_PATH
  
-@@ -1425,7 +1425,7 @@
+@@ -1428,7 +1428,7 @@
      logo_path = LOGO_PATH
  
      # custom logo
