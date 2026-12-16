@@ -6,10 +6,9 @@ Comment:
  components, each unpacked into its own directory: libevhtp/, seahub/,
  seafobj/, seafdav/ and seafevents/ (all from https://github.com/haiwen).
  .
- The import (filter in debian/gbp.conf) leaves out files that carry no license
- granting redistribution: seahub/media/js/GStarSDK.js (Gstarsoft DWG viewer,
- only used with ENABLE_CAD) and seahub/thirdpart/weworkapi/ (Tencent sample
- code, unused).
+ The import (filter in debian/gbp.conf) leaves out seahub/thirdpart/weworkapi/
+ (Tencent sample code, unused): its files are marked "All rights reserved" by a
+ Tencent author, and the MIT license next to them names only Seafile Ltd.
 
 Files: *
 Copyright: 2012-2026 Seafile Ltd.
