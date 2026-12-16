@@ -66,7 +66,7 @@ Installed build dependencies as defined in [debian/control `Build-Depends`](debi
 mk-build-deps -i -r debian/control -t "apt-get -o Debug::pkgProblemResolver=yes --no-install-recommends --yes"
 ```
 
-If `nodejs`/`npm` is not recent enough don't forget to look into your `*-updates`/`*-backports` apt sources for newer versions or use a package from [nodesource](https://github.com/nodesource/distributions).
+If `golang-go` or `nodejs`/`npm` is not recent enough don't forget to look into your `*-updates`/`*-backports` apt sources for newer versions or, for `nodejs`, use a package from [nodesource](https://github.com/nodesource/distributions).
 
 ### Build package
 
