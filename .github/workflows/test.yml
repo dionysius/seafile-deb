@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Set up incus
         uses: dionysius/incus-zabbly-actions/setup@v1
+        with:
+          channel: lts-7.0
       - name: Generate matrix
         id: gen
         env:
@@ -75,6 +77,8 @@ jobs:
 
       - name: Set up incus
         uses: dionysius/incus-zabbly-actions/setup@v1
+        with:
+          channel: lts-7.0
 
       - name: Launch instance
         uses: dionysius/incus-zabbly-actions/launch@v1
