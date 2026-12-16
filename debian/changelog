@@ -1,3 +1,14 @@
+seafile-server (14.0.12-1) unstable; urgency=medium
+
+  * Import filter: media/js/GStarSDK.js no longer exists upstream; thirdpart/weworkapi stays out, its MIT license names only Seafile Ltd.
+  * Patches for 14.0.12: drop createsuperuser-honour-password-option.patch and seafdav-reject-inactive-users.patch, both fixed upstream; refresh seahub-media-fhs-paths.patch and systemd-readiness-notification.patch
+  * Ship upstream's reset-admin-password.sh as seahub-reset-admin-password, which changes an existing administrator's password; reset-admin-fhs-paths.patch only adapts the paths of both scripts
+  * Build with go >= 1.26, required by the fileserver; CI takes it from backports where debian's own is older
+  * CI: check daily for a new upstream version and open an issue once it is tagged in all components
+  * update to [14.0.12](https://github.com/haiwen/seafile-server/releases/tag/v14.0.12-server)
+
+ -- dionysius <dragon.dionysius@gmail.com>  Wed, 16 Dec 2026 16:30:05 +0100
+
 seafile-server (14.0.9-1) unstable; urgency=medium
 
   * Config templates: commented settings show the active default or are marked as examples, examples taken from the upstream manual
