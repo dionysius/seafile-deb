@@ -1,0 +1,76 @@
+name: Upstream Check
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: upstream-check
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Find the newest version tagged in all components
+        id: find
+        run: |
+          packaged=$(sed -n '1s/^[^(]*(\(.*\)-[^-)]*).*/\1/p' debian/changelog)
+          # repositories whose debian/watch pattern matches -server tags
+          repos=$(awk '$1 ~ /^https:/ {url = $1} $1 ~ /^\(.*-server/ {sub("/tags$", "", url); print url}' debian/watch)
+          if [ -z "$packaged" ] || [ -z "$repos" ]; then
+            echo "::error::cannot parse debian/changelog or debian/watch"
+            exit 1
+          fi
+
+          tags=
+          for repo in $repos; do
+            tags+=$(git ls-remote --tags --refs "$repo" 'v*-server')$'\n'
+          done
+          complete=$(sed -nE 's#.*refs/tags/v([0-9.]+)-server$#\1#p' <<<"$tags" | sort | uniq -c |
+            awk -v n="$(wc -l <<<"$repos")" '$1 == n {print $2}')
+          # at least the packaged version is always there, unless the tag scheme changed
+          [ -n "$complete" ] || { echo "::error::no version is tagged in all components"; exit 1; }
+
+          newest=$(printf '%s\n' "$packaged" "$complete" | sort -V | tail -n 1)
+          echo "packaged: $packaged, newest complete upstream: $newest"
+          [ "$newest" != "$packaged" ] || exit 0
+
+          {
+            echo "version=$newest"
+            echo "changes<<END"
+            for repo in $repos; do
+              echo "- [${repo##*/}]($repo/compare/v$packaged-server...v$newest-server)"
+            done
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open an issue
+        if: steps.find.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSIGNEE: ${{ github.repository_owner }}
+          TITLE: New upstream version ${{ steps.find.outputs.version }}
+          CHANGES: ${{ steps.find.outputs.changes }}
+        run: |
+          # closed issues count too, so a skipped version stays skipped
+          titles=$(gh api --paginate "repos/$GH_REPO/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100" --jq '.[].title')
+          if grep -Fxq "$TITLE" <<<"$titles"; then
+            echo "already reported: $TITLE"
+            exit 0
+          fi
+          gh issue create --title "$TITLE" --assignee "$ASSIGNEE" --body "Tagged in all components. Changes since the packaged version:
+
+          $CHANGES
+
+          [Changelog](https://manual.seafile.com/latest/changelog/server-changelog/), [upgrade notes](https://manual.seafile.com/latest/upgrade/upgrade/)"
