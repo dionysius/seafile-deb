@@ -27,6 +27,13 @@ jobs:
       before_build_deps_install: |
         apt-get install -y curl ca-certificates
         curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+        # go from backports where debian's own is older than debian/control asks for
+        go_version=$(apt-cache policy golang-go | awk '/Candidate:/ {print $2}')
+        if [ "$ID" = debian ] && dpkg --compare-versions "$go_version" lt 2:1.26~; then
+          echo "deb http://deb.debian.org/debian $VERSION_CODENAME-backports main" > /etc/apt/sources.list.d/backports.list
+          apt-get update
+          apt-get install -y -t "$VERSION_CODENAME-backports" golang-go
+        fi
 
   test:
     # Install the built .deb artifacts into a real systemd instance (incus container + amd64 VM per
