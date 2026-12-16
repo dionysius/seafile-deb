@@ -1,3 +1,9 @@
+seafile-server (14.0.12-2) unstable; urgency=medium
+
+  * CI: test with the incus 7.0 LTS instead of the current stable
+
+ -- dionysius <dragon.dionysius@gmail.com>  Wed, 16 Dec 2026 16:56:59 +0100
+
 seafile-server (14.0.12-1) unstable; urgency=medium
 
   * Import filter: media/js/GStarSDK.js no longer exists upstream; thirdpart/weworkapi stays out, its MIT license names only Seafile Ltd.
