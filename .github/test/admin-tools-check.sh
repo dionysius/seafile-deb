@@ -1,8 +1,8 @@
 #!/bin/bash
-# Smoke-test the admin/maintenance tools (seaf-gc, seaf-fsck, seahub-reset-admin):
-# each must refuse while the seafile stack is active, and actually work once it
-# isn't. Run after boot-check.sh has confirmed a healthy stack. Leaves the
-# whole stack running again on exit either way.
+# Smoke-test the admin/maintenance tools: seaf-gc and seaf-fsck must refuse while
+# the seafile stack is active and work once it isn't, seahub-reset-admin and
+# seahub-reset-admin-password must work. Run after boot-check.sh has confirmed a
+# healthy stack. Leaves the whole stack running again on exit either way.
 #
 # Runs IN PLACE as root, requires systemd - ephemeral testbed only.
 #
@@ -73,6 +73,36 @@ if grep -q "Superuser created successfully" <<<"$out"; then
   echo "OK: account created"; rows+=("| \`seahub-reset-admin\` creates an account | ✅ |")
 else
   echo "FAIL: seahub-reset-admin"; echo "$out"; rc=1; rows+=("| \`seahub-reset-admin\` creates an account | ❌ |")
+fi
+
+info "seahub-reset-admin-password changes the password of that account"
+# it only reads the password from a terminal
+out=$(python3 - 2>&1 <<'PY'
+import os, pty, sys
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp("seahub-reset-admin-password", ["seahub-reset-admin-password", "citest@example.com"])
+out, answered = b"", 0
+while True:
+    try:
+        chunk = os.read(fd, 4096)
+    except OSError:
+        break
+    if not chunk:
+        break
+    out += chunk
+    prompts = out.count(b"Password: ") + out.count(b"Password (again): ")
+    if prompts > answered:
+        answered = prompts
+        os.write(fd, b"citest-password-456\n")
+print(out.decode(errors="replace"))
+sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
+PY
+)
+if [ $? -eq 0 ] && grep -q "Password reset successfully" <<<"$out"; then
+  echo "OK: password reset"; rows+=("| \`seahub-reset-admin-password\` resets the password | ✅ |")
+else
+  echo "FAIL: seahub-reset-admin-password"; echo "$out"; rc=1; rows+=("| \`seahub-reset-admin-password\` resets the password | ❌ |")
 fi
 
 info "Summary"

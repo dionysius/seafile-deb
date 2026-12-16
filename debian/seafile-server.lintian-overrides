@@ -1,9 +1,11 @@
 # the daemons are run via systemd; the admin tools (seaf-gc, seaf-fsck,
-# seaf-dbctl, seahub-reset-admin) ship no man page of their own either
+# seaf-dbctl, seahub-reset-admin, seahub-reset-admin-password) ship no man page
+# of their own either
 no-manual-page [usr/bin/seaf-gc]
 no-manual-page [usr/bin/seaf-fsck]
 no-manual-page [usr/bin/seaf-dbctl]
 no-manual-page [usr/bin/seahub-reset-admin]
+no-manual-page [usr/bin/seahub-reset-admin-password]
 
 # the server units are bundled in seafile.target
 systemd-service-file-refers-to-unusual-wantedby-target seafile.target [usr/lib/systemd/system/*]

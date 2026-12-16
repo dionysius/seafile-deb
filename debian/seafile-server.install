@@ -8,6 +8,7 @@ debian/install/scripts/seahub-migrate usr/lib/seahub/bin
 seahub/scripts/seaf-gc.sh usr/lib/seafile/bin
 seahub/scripts/seaf-fsck.sh usr/lib/seafile/bin
 seahub/scripts/reset-admin.sh usr/lib/seahub/bin
+seahub/scripts/reset-admin-password.sh usr/lib/seahub/bin
 debian/install/system/seafile.env usr/share/seafile-server
 debian/install/system/seafile.conf usr/share/seafile-server
 debian/install/system/seahub_settings.py usr/share/seafile-server
