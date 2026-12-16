@@ -2,6 +2,7 @@ import json
 import os
 import logging
 
+from seafevents.app.config import INDEX_CONTENT_LENGTH_LIMIT
 from seafevents.seasearch.utils import get_library_diff_files, md5, is_sys_dir_or_file
 from seafevents.seasearch.utils.constants import REPO_FILE_INDEX_PREFIX
 from seafevents.repo_metadata.constants import METADATA_TABLE
@@ -13,7 +14,6 @@ from seafevents.utils import isoformat_timestr_to_timestamp
 logger = logging.getLogger('seasearch')
 
 SEASEARCH_BULK_OPETATE_LIMIT = 100
-INDEX_CONTENT_LENGTH_LIMIT = 10000
 
 
 class RepoFileIndex(object):
@@ -117,9 +117,10 @@ class RepoFileIndex(object):
 
     def _parse_config(self):
         section_name = 'SEASEARCH'
-        self.office_file_size_limit = get_opt_from_conf_or_env(
-            self.config, section_name, 'office_file_size_limit', default=int(10)
-        ) * 1024 * 1024
+        office_file_size_limit = get_opt_from_conf_or_env(
+            self.config, section_name, 'office_file_size_limit', 'SEASEARCH_OFFICE_FILE_SIZE_LIMIT', default=10
+        )
+        self.office_file_size_limit = int(office_file_size_limit) * 1024 * 1024
 
         enable_full_text_search = get_opt_from_conf_or_env(
             self.config, section_name, 'enable_full_text_search', 'ENABLE_FULL_TEXT_SEARCH', default=True
@@ -377,6 +378,57 @@ class RepoFileIndex(object):
         if bulk_add_params:
             self.seasearch_api.bulk(index_name, bulk_add_params)
 
+    def update_descriptions(self, index_name, metadata_rows):
+        complete = True
+        updated = unchanged = missing = skipped = 0
+        for row in metadata_rows:
+            if row.get('_is_dir'):
+                skipped += 1
+                logger.info('SeaSearch description row skipped: index=%s row=%s reason=directory',
+                            index_name, row.get('_id'))
+                continue
+            path = os.path.join(row['_parent_dir'], row['_name'])
+            if is_sys_dir_or_file(path):
+                skipped += 1
+                logger.info('SeaSearch description row skipped: index=%s row=%s reason=system_path',
+                            index_name, row.get('_id'))
+                continue
+            doc_id = md5(path)
+            logger.info('SeaSearch description document checking: index=%s row=%s doc=%s',
+                        index_name, row.get('_id'), doc_id)
+            document = self.seasearch_api.get_document_by_id(index_name, doc_id)
+            if document.get('error') or document.get('found') is False:
+                missing += 1
+                complete = False
+                logger.info('SeaSearch description document unavailable: index=%s row=%s doc=%s '
+                            'reason=error_or_not_found', index_name, row.get('_id'), doc_id)
+                continue
+            source = document.get('_source')
+            if not source or source.get('path') != path or source.get('is_dir'):
+                missing += 1
+                complete = False
+                logger.info('SeaSearch description document unavailable: index=%s row=%s doc=%s '
+                            'reason=invalid_source_or_path', index_name, row.get('_id'), doc_id)
+                continue
+            description = row.get('_description') or ''
+            if (source.get('description') or '') == description:
+                unchanged += 1
+                logger.info('SeaSearch description document unchanged: index=%s row=%s doc=%s',
+                            index_name, row.get('_id'), doc_id)
+                continue
+            # PUT replaces the source; background writes for this repo are serialized.
+            source = dict(source)
+            source['description'] = description
+            logger.info('SeaSearch description document writing: index=%s row=%s doc=%s clear=%s',
+                        index_name, row.get('_id'), doc_id, not bool(description))
+            self.seasearch_api.update_document_by_id(index_name, doc_id, source)
+            updated += 1
+            logger.info('SeaSearch description document written: index=%s row=%s doc=%s',
+                        index_name, row.get('_id'), doc_id)
+        logger.info('SeaSearch descriptions applied: index=%s updated=%s unchanged=%s missing=%s skipped=%s',
+                    index_name, updated, unchanged, missing, skipped)
+        return complete
+
     def check_file_size_limit(self, path, size):
         from seafevents.seasearch.utils.extract import is_text_file, is_office_pdf
 
@@ -467,6 +519,8 @@ class RepoFileIndex(object):
             self.seasearch_api.bulk(index_name, delete_params)
 
     def query_data_by_dir(self, index_name, directory, start, size):
+        # Match the directory boundary, not siblings such as /Customer Inc.
+        directory = directory.rstrip('/') + '/'
         dsl = {
             "query": {
                 "bool": {
@@ -545,6 +599,10 @@ class RepoFileIndex(object):
     def update(self, index_name, repo_id, old_commit_id, new_commit_id, metadata_rows, metadata_server_api, need_index_metadata):
         added_files, deleted_files, modified_files, added_dirs, deleted_dirs, version = \
             get_library_diff_files(repo_id, old_commit_id, new_commit_id)
+        logger.info('SeaSearch file diff: repo=%s from_commit=%s to_commit=%s added_files=%s '
+                    'modified_files=%s deleted_files=%s added_dirs=%s deleted_dirs=%s',
+                    repo_id, old_commit_id, new_commit_id, len(added_files), len(modified_files),
+                    len(deleted_files), len(added_dirs), len(deleted_dirs))
 
         need_deleted_files = deleted_files
         self.delete_files(index_name, need_deleted_files)

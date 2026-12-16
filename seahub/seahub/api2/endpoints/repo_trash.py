@@ -307,10 +307,11 @@ class RepoTrashRevertDirents(APIView):
                         'path': path,
                         'error_msg': f'Dirent {path} not found.'
                     })
-            except Exception as e:
+            except Exception:
+                logger.exception('Failed to restore trash entry in library %s', repo_id)
                 result['failed'].append({
                     'path': path,
-                    'error_msg': str(e)
+                    'error_msg': 'Internal Server Error'
                 })
 
         return Response(result)
@@ -395,13 +396,9 @@ class RepoTrash2(APIView):
             }
             return Response(result)
 
-        # pre-filter by repo history
-
-        elif keep_days == -1:
-            qset = FileTrash.objects.by_repo_id(repo_id)
-
-        else:
-            qset = FileTrash.objects.by_repo_id(repo_id).by_history_limit(keep_days)
+        # Limit trash visibility to at most 90 days, even with all history enabled.
+        keep_days = SHOW_REPO_TRASH_DAYS if keep_days == -1 else min(keep_days, SHOW_REPO_TRASH_DAYS)
+        qset = FileTrash.objects.by_repo_id(repo_id).by_history_limit(keep_days)
 
         deleted_entries = qset[start:end]
         total_count = qset.count()
@@ -515,12 +512,9 @@ class SearchRepoTrash2(APIView):
             }
             return Response(result)
 
-        # pre-filter by repo history
-        elif keep_days == -1:
-            qset = FileTrash.objects.by_repo_id(repo_id)
-
-        else:
-            qset = FileTrash.objects.by_repo_id(repo_id).by_history_limit(keep_days)
+        # Apply the same visibility limit as the trash listing.
+        keep_days = SHOW_REPO_TRASH_DAYS if keep_days == -1 else min(keep_days, SHOW_REPO_TRASH_DAYS)
+        qset = FileTrash.objects.by_repo_id(repo_id).by_history_limit(keep_days)
 
         if q:
             qset = qset.by_keywords(q)
@@ -590,10 +584,11 @@ class RevertRepoTrash2(APIView):
                             'path': path,
                             'error_msg': f'Dirent {path} not found.'
                         })
-                except Exception as e:
+                except Exception:
+                    logger.exception('Failed to restore trash entry in library %s', repo_id)
                     result['failed'].append({
                         'commit_id': commit_id,
                         'path': path,
-                        'error_msg': str(e)
+                        'error_msg': 'Internal Server Error'
                     })
         return Response(result)

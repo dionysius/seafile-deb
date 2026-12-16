@@ -117,15 +117,10 @@
 @media (max-width: 767px) {
   .wiki2-search-modal .wiki2-search-input {
     position: relative;
-    margin: 16px 16px 0;
+    margin: 8px 16px 0;
   }
 
   .wiki2-search-modal .wiki2-search-input:not(:focus) {
     box-shadow: none;
-  }
-
-  .wiki2-search-result {
-    padding-top: 16px;
-    padding-right: 16px;
   }
 }

@@ -1,16 +1,16 @@
 import React, { useCallback, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import OpIcon from '@/components/op-icon';
+import { EVENT_BUS_TYPE } from '@/constants/event-bus-type';
 import { gettext } from '@/utils/constants';
 import { Utils } from '@/utils/utils';
-import { EVENT_BUS_TYPE, PRIVATE_COLUMN_KEY } from '../../constants';
+import { PRIVATE_COLUMN_KEY } from '../../constants';
 import { FilterSetter, SortSetter } from '../data-process-setter';
 
 const KanbanViewToolBar = ({
   isCustomPermission,
   readOnly,
   view,
-  collaborators,
   modifyFilters,
   modifySorts,
   onToggleDetail,
@@ -49,7 +49,6 @@ const KanbanViewToolBar = ({
           filters={view.filters}
           columns={filterColumns}
           modifyFilters={modifyFilters}
-          collaborators={collaborators}
           viewType={viewType}
         />
         <SortSetter
@@ -90,7 +89,6 @@ const KanbanViewToolBar = ({
 KanbanViewToolBar.propTypes = {
   readOnly: PropTypes.bool,
   view: PropTypes.object,
-  collaborators: PropTypes.array,
   modifyFilters: PropTypes.func,
   modifySorts: PropTypes.func,
   onToggleDetail: PropTypes.func,

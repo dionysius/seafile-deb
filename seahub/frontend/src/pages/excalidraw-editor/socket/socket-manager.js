@@ -1,6 +1,6 @@
 import { CaptureUpdateAction, getSceneVersion, reconcileElements, restoreElements } from '@excalidraw/excalidraw';
 import throttle from 'lodash.throttle';
-import { CURSOR_SYNC_TIMEOUT, LOAD_IMAGES_TIMEOUT } from '../constants';
+import { CURSOR_SYNC_TIMEOUT, LOAD_IMAGES_TIMEOUT, PREVIEW_COMMIT_DELAY } from '../constants';
 import FileManager from '../data/file-manager';
 import { loadFilesFromServer, saveFilesToServer } from '../data/server-storage';
 import { stateDebug } from '../utils/debug';
@@ -26,7 +26,13 @@ class SocketManager {
     this.state = STATE.IDLE;
 
     this.pendingOperationList = [];
-    this.pendingOperationBeginTimeList = [];
+    this._sendingOperation = null;
+    this._sendingOperationCallback = null;
+    this.previewElements = null;
+    this.lastObservedElementVersions = null;
+    this.previewCommitTimer = null;
+    this.pendingRemoteUpdates = [];
+    this.remoteRenderFrame = null;
     this.collaborators = new Map();
     const { user } = config;
     this.collaborators.set(user._username, user, { isCurrentUser: true });
@@ -104,6 +110,155 @@ class SocketManager {
     return this.lastBroadcastedOrReceivedSceneVersion;
   };
 
+  updatePreview = (elements) => {
+    const previousElements = this.lastObservedElementVersions;
+    // App-state-only changes must not restart the pending commit timer.
+    if (previousElements && previousElements.length === elements.length && elements.every((element, index) => {
+      const previousElement = previousElements[index];
+      return element.id === previousElement.id && element.version === previousElement.version &&
+        element.versionNonce === previousElement.versionNonce;
+    })) {
+      return;
+    }
+    // Store scalar snapshots because Excalidraw can mutate elements in place.
+    this.lastObservedElementVersions = elements.map(({ id, version, versionNonce }) => ({ id, version, versionNonce }));
+
+    if (!this.previewElements && !this.hasUnsyncedSceneChanges(elements)) {
+      return;
+    }
+
+    this.previewElements = elements;
+    clearTimeout(this.previewCommitTimer);
+    this.previewCommitTimer = setTimeout(() => {
+      this.commitPreview();
+    }, PREVIEW_COMMIT_DELAY);
+  };
+
+  commitPreview = () => {
+    clearTimeout(this.previewCommitTimer);
+    this.previewCommitTimer = null;
+
+    if (!this.previewElements) {
+      return;
+    }
+
+    let elements = this.previewElements;
+    this.previewElements = null;
+
+    if (this.pendingRemoteUpdates.length > 0) {
+      const mergedRemoteScene = this.applyRemoteSceneUpdates(this.pendingRemoteUpdates, elements);
+      this.pendingRemoteUpdates = [];
+      elements = mergedRemoteScene.elements;
+      this.setVersion(mergedRemoteScene.version);
+      this.setLastBroadcastedOrReceivedSceneVersion(elements);
+      this.excalidrawAPI.updateScene({
+        elements,
+        captureUpdate: CaptureUpdateAction.NEVER,
+      });
+      this.loadImageFiles();
+    }
+
+    this.syncLocalElementsToOthers(elements, true);
+  };
+
+  enqueueRemoteSceneUpdate = (elements, version) => {
+    if (!Array.isArray(elements)) {
+      return;
+    }
+
+    const normalizedVersion = Number.isFinite(Number(version)) ? Number(version) : this.getVersion();
+    this.pendingRemoteUpdates.push({
+      elements,
+      version: normalizedVersion,
+      editingTextElementId: this.excalidrawAPI.getAppState().editingTextElement?.id,
+    });
+    this.pendingRemoteUpdates.sort((left, right) => left.version - right.version);
+
+    // Advance the scene baseline only when applying updates; local edits may
+    // arrive before the scheduled render and must still enter the preview queue.
+    this.setVersion(Math.max(this.getVersion(), normalizedVersion));
+
+    if (!this.previewElements) {
+      this.scheduleRemoteSceneRender();
+    }
+  };
+
+  scheduleRemoteSceneRender = () => {
+    if (this.remoteRenderFrame !== null) {
+      return;
+    }
+
+    const render = () => {
+      this.remoteRenderFrame = null;
+      this.flushRemoteSceneUpdates();
+    };
+
+    if (typeof window !== 'undefined' && window.requestAnimationFrame) {
+      this.remoteRenderFrame = window.requestAnimationFrame(render);
+      return;
+    }
+
+    this.remoteRenderFrame = setTimeout(render, 0);
+  };
+
+  cancelRemoteSceneRender = () => {
+    if (this.remoteRenderFrame === null) {
+      return;
+    }
+
+    if (typeof window !== 'undefined' && window.cancelAnimationFrame) {
+      window.cancelAnimationFrame(this.remoteRenderFrame);
+    } else {
+      clearTimeout(this.remoteRenderFrame);
+    }
+    this.remoteRenderFrame = null;
+  };
+
+  applyRemoteSceneUpdates = (updates, baseElements = null) => {
+    let localElements = baseElements || this.excalidrawAPI.getSceneElementsIncludingDeleted();
+    const appState = this.excalidrawAPI.getAppState();
+    let remoteVersion = this.getVersion();
+
+    updates.forEach((update) => {
+      let restoredRemoteElements = restoreElements(update.elements, null);
+      if (update.editingTextElementId) {
+        const protectedTextElement = localElements.find(element => element.id === update.editingTextElementId);
+        if (protectedTextElement) {
+          // Keep receive-time protection after editing ends, using the latest local text.
+          restoredRemoteElements = restoredRemoteElements.map(element => (
+            element.id === protectedTextElement.id ? protectedTextElement : element
+          ));
+        }
+      }
+      localElements = reconcileElements(localElements, restoredRemoteElements, appState);
+      remoteVersion = Math.max(remoteVersion, update.version);
+    });
+
+    return {
+      elements: localElements,
+      version: remoteVersion,
+    };
+  };
+
+  flushRemoteSceneUpdates = () => {
+    if (this.previewElements || this.pendingRemoteUpdates.length === 0) {
+      return;
+    }
+
+    const updates = this.pendingRemoteUpdates;
+    this.pendingRemoteUpdates = [];
+    const mergedRemoteScene = this.applyRemoteSceneUpdates(updates);
+
+    this.setLastBroadcastedOrReceivedSceneVersion(mergedRemoteScene.elements);
+    this.setVersion(mergedRemoteScene.version);
+    this.excalidrawAPI.updateScene({
+      elements: mergedRemoteScene.elements,
+      captureUpdate: CaptureUpdateAction.NEVER,
+    });
+
+    this.loadImageFiles();
+  };
+
   fetchImageFilesFromServer = async (opts) => {
     const elements = opts.elements.filter(element => {
       return (
@@ -132,25 +287,24 @@ class SocketManager {
     });
   }, LOAD_IMAGES_TIMEOUT);
 
-  isNeedToSync = (elements) => {
-    const currentVersion = getSceneVersion(elements);
-    if (currentVersion > this.lastBroadcastedOrReceivedSceneVersion) {
-      return true;
-    }
-    return false;
+  hasUnsyncedSceneChanges = (elements) => {
+    // Compare scene versions against the sync baseline, not the document version.
+    const currentSceneVersion = getSceneVersion(elements);
+    return currentSceneVersion > this.lastBroadcastedOrReceivedSceneVersion;
   };
 
-  syncLocalElementsToOthers = (elements) => {
-    if (!this.isNeedToSync(elements)) {
+  syncLocalElementsToOthers = (elements, force = false) => {
+    if (!force && !this.hasUnsyncedSceneChanges(elements)) {
       return;
     }
-    this.pendingOperationList.push(elements);
+    const operation = {
+      elements,
+      createAt: Date.now(),
+    };
+    this.pendingOperationList.push(operation);
 
-    const lastOpBeginTime = new Date().getTime();
-    this.pendingOperationBeginTimeList.push(lastOpBeginTime);
-    const firstOpBeginTime = this.pendingOperationBeginTimeList[0];
-
-    const isExceedExecuteTime = (lastOpBeginTime - firstOpBeginTime) / 1000 > 30 ? true : false;
+    const firstOperation = this._sendingOperation || this.pendingOperationList[0];
+    const isExceedExecuteTime = operation.createAt - firstOperation.createAt > 30 * 1000;
     if (isExceedExecuteTime || this.pendingOperationList.length > 500) {
       this.dispatchConnectState('pending_operations_exceed_limit');
     }
@@ -173,56 +327,78 @@ class SocketManager {
       return;
     }
 
-    this.dispatchConnectState('is-saving');
-    const version = this.document.version;
-    const elements = this.pendingOperationList.shift();
-    this._sendingOperation = elements;
+    const operation = this.pendingOperationList.shift();
+    this._sendingOperation = operation;
+    const callback = (result) => {
+      // Acknowledgements from an earlier attempt must not affect a retry.
+      if (this._sendingOperationCallback !== callback) return;
+      this.sendOperationsCallback(result);
+    };
+    this._sendingOperationCallback = callback;
 
-    this.socketClient.broadcastSceneElements(elements, version, this.sendOperationsCallback);
+    try {
+      this.dispatchConnectState('is-saving');
+      this.socketClient.broadcastSceneElements(operation.elements, this.getVersion(), callback);
+    } catch (error) {
+      if (this._sendingOperationCallback === callback) {
+        this.handleOperationError(error);
+      }
+    }
   };
 
   sendOperationsCallback = (result) => {
-    if (result && result.success) {
-      const { version: serverVersion } = result;
-      this.setVersion(serverVersion);
-      const lastSavedAt = new Date().getTime();
-      this.dispatchConnectState('saved', lastSavedAt);
+    if (!this._sendingOperation || this.state !== STATE.SENDING) return;
 
-      this.setLastBroadcastedOrReceivedSceneVersion(this._sendingOperation);
+    try {
+      if (!result?.success || !Number.isFinite(result.version)) {
+        this.handleOperationError(result);
+        return;
+      }
 
-      // send next operations
-      this.pendingOperationBeginTimeList.shift(); // remove current operation's begin time
+      this.setVersion(Math.max(this.getVersion(), result.version));
+      this.setLastBroadcastedOrReceivedSceneVersion(this._sendingOperation.elements);
       this._sendingOperation = null;
+      this._sendingOperationCallback = null;
+      this.dispatchConnectState('saved', Date.now());
       this.sendNextOperations();
-      return;
-    }
-    // Operations are execute failure
-    const { error_type } = result;
-    if (error_type === 'load_document_content_error' || error_type === 'token_expired') {
-      // load_document_content_error: After a short-term reconnection, the content of the document fails to load
-      this.dispatchConnectState(error_type);
-
-      // reset sending control
-      stateDebug(`State Changed: ${this.state} -> ${STATE.NEED_RELOAD}`);
-      this.state = STATE.NEED_RELOAD;
-      this._sendingOperation = null;
-    } else if (error_type === 'version_behind_server') {
-      // Put the failed operation into the pending list and re-execute it
-      this.pendingOperationList.unshift(this._sendingOperation);
-
-      stateDebug(`State Changed: ${this.state} -> ${STATE.CONFLICT}`);
-      this.state = STATE.CONFLICT;
-      this.resolveConflicting(result);
+    } catch (error) {
+      this.handleOperationError(error);
     }
   };
 
-  resolveConflicting = (result) => {
-    const { elements, version } = result;
+  requeueSendingOperation = () => {
+    if (this._sendingOperation) {
+      this.pendingOperationList.unshift(this._sendingOperation);
+      this._sendingOperation = null;
+    }
+    this._sendingOperationCallback = null;
+  };
 
+  handleOperationError = (error) => {
+    stateDebug('Operation failed: %O', error);
+    this.requeueSendingOperation();
+
+    const errorType = error?.error_type;
+    if (errorType === 'version_behind_server' && Array.isArray(error.elements) && Number.isFinite(error.version)) {
+      stateDebug(`State Changed: ${this.state} -> ${STATE.CONFLICT}`);
+      this.state = STATE.CONFLICT;
+      try {
+        this.resolveConflicting(error);
+      } catch (conflictError) {
+        this.handleOperationError(conflictError);
+      }
+      return;
+    }
+
+    stateDebug(`State Changed: ${this.state} -> ${STATE.NEED_RELOAD}`);
+    this.state = STATE.NEED_RELOAD;
+    const eventType = errorType === 'load_document_content_error' || errorType === 'token_expired'
+      ? errorType : 'sync_server_operations_error';
+    this.dispatchConnectState(eventType);
+  };
+
+  resolveConflicting = ({ elements, version }) => {
     this.updateLocalDataByRemoteData(elements, version);
-
-    this.pendingOperationBeginTimeList.shift();
-    this._sendingOperation = null;
     this.state = STATE.SENDING;
     this.sendNextOperations();
   };
@@ -236,16 +412,21 @@ class SocketManager {
   }, CURSOR_SYNC_TIMEOUT);
 
   updateLocalDataByRemoteData = (remoteElements, remoteVersion) => {
-    const localElements = this.excalidrawAPI.getSceneElementsIncludingDeleted();
-    const appState = this.excalidrawAPI.getAppState();
-    const restoredRemoteElements = restoreElements(remoteElements, null);
-    const reconciledElements = reconcileElements(localElements, restoredRemoteElements, appState);
+    if (this.previewElements) {
+      this.enqueueRemoteSceneUpdate(remoteElements, remoteVersion);
+      return;
+    }
 
-    this.setLastBroadcastedOrReceivedSceneVersion(reconciledElements);
-    this.setVersion(remoteVersion);
+    const mergedRemoteScene = this.applyRemoteSceneUpdates([{
+      elements: remoteElements,
+      version: remoteVersion,
+    }]);
+
+    this.setLastBroadcastedOrReceivedSceneVersion(mergedRemoteScene.elements);
+    this.setVersion(mergedRemoteScene.version);
 
     this.excalidrawAPI.updateScene({
-      elements: reconciledElements,
+      elements: mergedRemoteScene.elements,
       captureUpdate: CaptureUpdateAction.NEVER,
     });
 
@@ -255,7 +436,7 @@ class SocketManager {
 
   handleRemoteSceneUpdated = (params) => {
     const { elements, version } = params;
-    this.updateLocalDataByRemoteData(elements, version);
+    this.enqueueRemoteSceneUpdate(elements, version);
   };
 
   handleRemoteMouseLocationUpdated = (params) => {
@@ -296,6 +477,10 @@ class SocketManager {
   };
 
   dispatchConnectState = (type, message) => {
+    if (this.state === STATE.NEED_RELOAD && (type === 'reconnect' || type === 'disconnect')) {
+      return;
+    }
+
     if (type === 'reconnect') {
       this.state = STATE.IDLE;
       if (this.pendingOperationList.length > 0) {
@@ -304,13 +489,10 @@ class SocketManager {
     }
 
     if (type === 'disconnect') {
-      // current state is sending
-      if (this._sendingOperation) {
-        this.pendingOperationList.unshift(this._sendingOperation);
-        this._sendingOperation = null;
-      }
       stateDebug(`State Changed: ${this.state} -> ${STATE.DISCONNECT}`);
       this.state = STATE.DISCONNECT;
+      this.requeueSendingOperation();
+      this.commitPreview();
     }
 
     this.eventBus.dispatch(type, message);
@@ -318,6 +500,8 @@ class SocketManager {
 
   static destroy = () => {
     if (this.instance?.socketClient) {
+      this.instance.commitPreview();
+      this.instance.cancelRemoteSceneRender();
       this.instance.socketClient.close();
     }
     this.instance = null;

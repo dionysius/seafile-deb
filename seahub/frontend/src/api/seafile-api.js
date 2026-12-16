@@ -229,6 +229,9 @@ class SeafileAPI {
       form.append('passwd', repo.passwd);
     }
     form.append('permission', permission);
+    if (repo.storage_id) {
+      form.append('storage_id', repo.storage_id);
+    }
     if (repo.library_template) {
       form.append('library_template', repo.library_template);
     }
@@ -1169,13 +1172,15 @@ class SeafileAPI {
     return this.req.get(url);
   }
 
-  getFileUploadedBytes(repoID, filePath, fileName) {
+  getFileUploadedBytes(repoID, filePath, fileName, fileMtime, token) {
     let url = this.server + '/api/v2.1/repos/' + repoID + '/file-uploaded-bytes/';
     let params = {
       parent_dir: filePath,
       file_name: fileName,
+      file_mtime: fileMtime,
+      token,
     };
-    return this.req.get(url, { params: params });
+    return this.req.get(url, { params });
   }
 
   sharedUploadLinkGetFileUploadUrl(token) {
@@ -2093,9 +2098,23 @@ class SeafileAPI {
     return this.req.get(url, { params: params });
   }
 
-  listRepoRelatedUsers(repoID) {
+  listRepoRelatedUsers(repoID, q = '') {
     let url = this.server + '/api/v2.1/repos/' + repoID + '/related-users/';
-    return this.req.get(url);
+    return this.req.get(url, {
+      params: {
+        q: q,
+      }
+    });
+  }
+
+  sendWopiMentionNotifications(repoID, filePath, accessToken, mentionedUsers) {
+    const url = this.server + '/api2/wopi/mentions/';
+    return this.req.post(url, {
+      repo_id: repoID,
+      file_path: filePath,
+      access_token: accessToken,
+      mentioned_users: mentionedUsers,
+    });
   }
 
   listFileParticipants(repoID, filePath) {

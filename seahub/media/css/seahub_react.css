@@ -2,7 +2,6 @@
  * CONTENTS
  *
  * Font Icons
- * sf2-icon-xx ...........seafile-font2
  *
  *
  * Helper
@@ -31,229 +30,6 @@
  * file-tag
  * mobile-menu
  */
-/****** sf2-icon-xx ********/
-@font-face {
-  font-family: 'seafile-font2';
-  src: url('sf_font2/seafile-font2.eot');
-  src: url('sf_font2/seafile-font2.eot?#iefix') format('embedded-opentype'),
-    url('sf_font2/seafile-font2.woff') format('woff'),
-    url('sf_font2/seafile-font2.ttf') format('truetype'),
-    url('sf_font2/seafile-font2.svg#seafile-font2') format('svg');
-  font-weight: normal;
-  font-style: normal;
-}
-
-[class^="sf2-icon-"],
-[class*=" sf2-icon-"] {
-  font-family: 'seafile-font2';
-  speak: none;
-  font-weight: normal;
-  font-style: normal;
-  font-variant: normal;
-  text-transform: none;
-  -webkit-font-smoothing: antialiased;
-}
-
-.sf2-icon-histogram:before {
-  content: "\e000";
-}
-
-.sf2-icon-wrench:before {
-  content: "\e001";
-}
-
-.sf2-icon-clock:before {
-  content: "\e002";
-}
-
-.sf2-icon-bell:before {
-  content: "\e003";
-}
-
-.sf2-icon-delete:before {
-  content: "\e006";
-}
-
-.sf2-icon-monitor:before {
-  content: "\e007";
-}
-
-.sf2-icon-download:before {
-  content: "\e008";
-}
-
-.sf2-icon-msgs:before {
-  content: "\e00b";
-}
-
-.sf2-icon-group:before {
-  content: "\e00c";
-}
-
-.sf2-icon-link:before {
-  content: "\e00e";
-}
-
-.sf2-icon-user:before {
-  content: "\e00f";
-}
-
-.sf2-icon-organization:before {
-  content: "\e010";
-}
-
-.sf2-icon-share:before {
-  content: "\e011";
-}
-
-.sf2-icon-star:before {
-  content: "\e012";
-}
-
-.sf2-icon-wiki:before {
-  content: "\e013";
-}
-
-.sf2-icon-wiki-view:before {
-  content: "\e013";
-}
-
-.sf2-icon-history:before {
-  content: "\e014";
-}
-
-.sf2-icon-cog1:before {
-  content: "\e015";
-}
-
-.sf2-icon-trash:before {
-  content: "\e016";
-}
-
-.sf2-icon-security:before {
-  content: "\e017";
-}
-
-.sf2-icon-tick:before {
-  content: "\e01e";
-}
-
-.sf2-icon-x2:before {
-  content: "\e01f";
-}
-
-.sf2-icon-edit:before {
-  content: "\e018";
-}
-
-.sf2-icon-caret-down:before {
-  content: "\e01a";
-}
-
-.sf2-icon-cog2:before {
-  content: "\e01b";
-}
-
-.sf2-icon-x1:before {
-  content: "\e01d";
-}
-
-.sf2-icon-minus:before {
-  content: "\e01c"
-}
-
-.sf2-icon-confirm:before {
-  content: "\e01e"
-}
-
-.sf2-icon-cancel:before {
-  content: "\e01f"
-}
-
-.sf2-icon-user2:before {
-  content: "\e020";
-}
-
-.sf2-icon-grid-view:before {
-  content: "\e025";
-}
-
-.sf2-icon-list-view:before {
-  content: "\e026";
-}
-
-.sf2-icon-plus:before {
-  content: "\e027";
-}
-
-.sf2-icon-copy:before {
-  content: "\e028"
-}
-
-.sf2-icon-move:before {
-  content: "\e029"
-}
-
-.sf2-icon-reply:before {
-  content: "\e02a";
-}
-
-.sf2-icon-admin-log:before {
-  content: "\e02e";
-}
-
-.sf2-icon-info:before {
-  content: "\e02f";
-}
-
-.sf2-icon-menu:before {
-  content: "\e031";
-}
-
-.sf2-icon-more:before {
-  content: "\e032";
-}
-
-.sf2-icon-x3:before {
-  content: "\e035";
-}
-
-.sf2-icon-close:before {
-  content: "\e035";
-}
-
-.sf2-icon-two-columns:before {
-  content: "\e036";
-}
-
-.sf2-icon-tag:before {
-  content: "\e037"
-}
-
-.sf2-icon-review:before {
-  content: "\e038"
-}
-
-.sf2-icon-readme:before {
-  content: "\e039"
-}
-
-.sf2-icon-drafts:before {
-  content: "\e03a"
-}
-
-.sf2-icon-recycle:before {
-  content: "\e03b"
-}
-
-.sf2-icon-library:before {
-  content: "\e00d";
-}
-
-.sf2-icon-invite:before {
-  content: "\e02b";
-}
-
 /* common class and element style*/
 body {
   overflow-y: auto;
@@ -294,10 +70,6 @@ textarea::placeholder {
 
 .flex-1 {
   flex: 1;
-}
-
-.flex-none {
-  flex: none;
 }
 
 .hide {
@@ -417,11 +189,6 @@ textarea::placeholder {
   min-height: 20rem;
   max-height: 25rem;
   overflow: auto;
-}
-
-.link-dropdown-container {
-  padding: 0;
-  text-align: center;
 }
 
 .side-nav-toggle {
@@ -556,21 +323,6 @@ textarea::placeholder {
   color: #666 !important;
 }
 
-.action-icon.sf3-font-copy1,
-.action-icon.sf3-font-delete1 {
-  width: 24px;
-  height: 24px;
-  border-radius: 2px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.action-icon.sf3-font-delete1:hover,
-.action-icon.sf3-font-copy1:hover {
-  background-color: var(--bs-hover-bg);
-}
-
 .action-icon:focus,
 .action-icon:hover,
 .attr-action-icon:focus,
@@ -640,10 +392,6 @@ textarea::placeholder {
   top: 40px;
   font-size: 13px;
   z-index: 10;
-}
-
-.account-popup .sf-popover-con {
-  padding: 0;
 }
 
 .account-popup .item {
@@ -816,37 +564,6 @@ textarea::placeholder {
   overflow-y: auto;
 }
 
-.side-nav-link {
-  display: flex;
-  margin: 24px 12px;
-  color: #FFFFFF;
-  border-radius: 0.25rem;
-  background-color: #ff9800;
-}
-
-.side-nav-link:hover {
-  background-color: #d98100;
-  cursor: pointer;
-}
-
-.side-nav-link .link-icon {
-  padding: 0 0.5rem;
-  font-size: 1.5rem;
-}
-
-.side-nav-link .link-icon.icon-right {
-  display: flex;
-  align-items: center;
-  font-size: 1rem;
-}
-
-.side-nav-link .link-text {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  padding-left: 0.25rem;
-}
-
 /* for folded 'side nav' */
 .side-panel-folded .nav {
   margin: 0 !important;
@@ -923,16 +640,12 @@ textarea::placeholder {
 }
 
 .side-nav-con .active .seafile-multicolor-icon,
-.side-nav-con .active [class^="sf2-icon-"],
-.side-nav-con .active [class^="sf3-font-"],
 .side-nav-con .active .nav-icon,
 .side-nav-con .active .sharp {
   color: #fff;
 }
 
-.side-nav-con .seafile-multicolor-icon,
-.side-nav-con [class^="sf2-icon-"],
-.side-nav-con [class^="sf3-font-"] {
+.side-nav-con .seafile-multicolor-icon {
   font-size: 1.25rem;
   line-height: 1;
   color: var(--bs-icon-secondary-color);
@@ -950,15 +663,6 @@ textarea::placeholder {
 .side-nav-con .toggle-icon {
   color: #666666;
   margin-left: auto;
-}
-
-.side-nav-con .toggle-icon.sf3-font-down {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  cursor: pointer;
-  width: 24px;
-  height: 24px;
 }
 
 #draft-num {
@@ -1037,47 +741,12 @@ textarea::placeholder {
 }
 
 /**** sf-popover ****/
-/* e.g. top notice popup, group members popup */
-.sf-popover-hd {
-  padding: 5px 0 3px;
-  margin: 10px;
-}
-
-.sf-popover-title {
-  text-align: center;
-}
-
+/* popover close icon */
 .sf-popover-close {
   font-size: 16px;
   color: #b9b9b9;
   margin: 4px 0 0;
   float: right;
-}
-
-.sf-popover-con {
-  padding: 0 10px;
-  overflow: auto;
-}
-
-.sf-popover-list {
-  border-top: 1px solid #e3e3e5;
-  list-style: none;
-  margin-top: 5px;
-  padding-top: 5px;
-}
-
-a.sf-popover-item {
-  display: block;
-  color: #444;
-  font-weight: normal;
-  line-height: 31px;
-  text-decoration: none;
-  padding: 5px 10px;
-  margin: 0px -10px;
-}
-
-a.sf-popover-item:hover {
-  background-color: var(--bs-hover-bg);
 }
 
 /* basic layout */
@@ -1177,7 +846,6 @@ table td {
   font-size: 0;
 }
 
-.table-thead-hidden thead .sf3-font,
 .table-thead-hidden thead .seafile-multicolor-icon {
   display: none !important;
 }
@@ -1257,19 +925,25 @@ a.table-sort-op {
   color: inherit;
 }
 
+button.table-sort-op {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
 @media (max-width:767px) {
   a.table-sort-op {
     display: inline-block;
     margin-left: 15px;
   }
-}
 
-a.table-sort-op .sf3-font.sf3-font-sort3 {
-  font-size: 12px;
-}
-
-a.table-sort-op.sf3-font {
-  font-size: 13px;
+  button.table-sort-op {
+    display: inline-block;
+    margin-left: 15px;
+  }
 }
 
 a.table-sort-op:hover {
@@ -1282,11 +956,6 @@ a.table-sort-op:hover {
   vertical-align: middle;
 }
 
-.dropdown-item .sf3-font,
-.dropdown-item .sf2-icon-tick {
-  color: var(--bs-icon-color);
-}
-
 .dropdown-item:active {
   background-color: var(--bs-dropdown-link-hover-bg);
   color: var(--bs-body-color);
@@ -1294,15 +963,6 @@ a.table-sort-op:hover {
 
 .dropdown-item:focus-visible {
   outline: none;
-}
-
-.dropdown-item .sf3-font,
-.dropdown-item .sf2-icon-tick {
-  color: var(--bs-icon-color);
-}
-
-.dropdown-item .sf3-font-down {
-  color: var(--bs-body-secondary-color);
 }
 
 .err-tip {
@@ -1316,55 +976,6 @@ a.table-sort-op:hover {
 .err-message {
   margin-left: 0.5rem;
   color: red;
-}
-
-/* file-tag */
-.tag-list {
-  position: relative;
-  justify-content: flex-end;
-}
-
-.tag-list .file-tag {
-  cursor: pointer;
-}
-
-.tag-list .file-tag:last-child {
-  margin-right: 0;
-}
-
-.tag-list-stacked .file-tag {
-  margin-right: -0.5rem;
-  border: 0.125rem solid #fff;
-  cursor: pointer;
-}
-
-.file-tag {
-  position: relative;
-  display: inline-block;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-}
-
-.dirent-item.tag-list {
-  display: flex;
-  align-items: center;
-  width: max-content;
-  min-height: 1rem;
-}
-
-/* react select-module */
-.select-module {
-  font-size: 1rem;
-}
-
-.select-module.select-module-icon {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.select-module.select-module-name {
-  margin-left: 0.5rem;
 }
 
 /* thumbnail */
@@ -1652,8 +1263,6 @@ a.table-sort-op:hover {
 }
 
 .side-panel .side-nav-con .active .seafile-multicolor-icon,
-.side-panel .side-nav-con .active [class^="sf2-icon-"],
-.side-panel .side-nav-con .active [class^="sf3-font-"],
 .side-panel .side-nav-con .active .nav-icon,
 .side-panel .side-nav-con .active .sharp {
   color: var(--bs-icon-secondary-color);
@@ -1704,16 +1313,6 @@ a.table-sort-op:hover {
   transform: rotate(270deg) !important;
 }
 
-/* All triangle icon use 12px */
-.sf3-font-down {
-  font-size: 12px !important;
-  color: var(--bs-body-secondary-color);
-}
-
-.visually-hidden {
-  display: none !important;
-}
-
 .form-label {
   display: inline-block;
   margin-bottom: .5rem;
@@ -1740,14 +1339,6 @@ a.table-sort-op:hover {
 
 .input-group .input-group-text:not(:first-child) {
   border-left: none;
-}
-
-.custom-switch-description {
-  color: var(--bs-body-color);
-}
-
-.custom-switch-input:checked~.custom-switch-description {
-  color: var(--bs-body-color);
 }
 
 .custom-select {

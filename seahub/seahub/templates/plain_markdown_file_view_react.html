@@ -4,18 +4,13 @@
 <html lang="{{ LANGUAGE_CODE }}">
     <head>
         <meta charset="UTF-8" />
-        {% if request.is_mobile or request.is_tablet %}
-        <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-        {% else %}
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        {% endif %}
         <title>{{ filename }}</title>
 
         <link rel="icon" href="{{ MEDIA_URL }}{{ favicon_path }}" id="favicon" />
-        <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/sf_font3/iconfont.css" />
         <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}seafile-editor/seafile-editor-font.css" />
         <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/seafile-ui.css?t=20260713" />
-        <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/seahub_react.css?t=20260608" />
+        <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/seahub_react.css?t=1793185810000" />
         {% render_bundle 'plainMarkdownEditor' 'css' %}
         <link rel="stylesheet" type="text/css" media="print" href="{{ MEDIA_URL }}css/print_for_md_file_view.css" />
         {% if branding_css != '' %}<link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}{{ branding_css }}" />{% endif %}

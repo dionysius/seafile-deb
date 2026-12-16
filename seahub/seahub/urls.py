@@ -7,7 +7,7 @@ from seahub.api2.endpoints.file_comments import FileCommentsView, FileCommentVie
 from seahub.api2.endpoints.share_link_auth import ShareLinkUserAuthView, ShareLinkEmailAuthView
 from seahub.api2.endpoints.internal_api import InternalUserListView, InternalCheckShareLinkAccess, \
     InternalCheckFileOperationAccess, CheckThumbnailAccess, CheckShareLinkThumbnailAccess, \
-    CheckThumbnailAccessByUserToken, InternalBatchFileDownloadTokensView, InternalConvertSeadocImage, SeafileSaveFaceView
+    CheckThumbnailAccessByUserToken, InternalBatchFileDownloadTokensView, InternalConvertSeadocImage, SeafileSaveFaceView, InternalConverterFile
 from seahub.auth.views import multi_adfs_sso, login_simple_check
 from seahub.views import *
 from seahub.views.mobile import mobile_login
@@ -108,7 +108,6 @@ from seahub.api2.endpoints.auth_token_by_session import AuthTokenBySession
 from seahub.api2.endpoints.repo_tags import RepoTagsView, RepoTagView
 from seahub.api2.endpoints.file_tag import RepoFileTagsView, RepoFileTagView
 from seahub.api2.endpoints.tag_filter_file import TaggedFilesView
-from seahub.api2.endpoints.related_files import RelatedFilesView, RelatedFileView
 from seahub.api2.endpoints.webdav_secret import WebdavSecretView
 from seahub.api2.endpoints.starred_items import StarredItems
 from seahub.api2.endpoints.monitored_repos import MonitoredRepos, MonitoredRepo
@@ -118,11 +117,12 @@ from seahub.api2.endpoints.recent_added_files import RecentAddedFilesView
 from seahub.api2.endpoints.repo_api_tokens import RepoAPITokensView, RepoAPITokenView, RepoNotificationJwtTokenView
 from seahub.api2.endpoints.via_repo_token import ViaRepoDirView, ViaRepoUploadLinkView, RepoInfoView, \
     ViaRepoDownloadLinkView, ViaRepoBatchMove, ViaRepoBatchCopy, ViaRepoBatchDelete, ViaRepoTokenFile, \
-    ViaRepoMoveDir, ViaRepoShareLink, ViaRepoMetadataRecords, \
+    ViaRepoMoveDir, ViaRepoMetadataRecords, \
     ViaRepoMetadataViews, ViaRepoMetadataTags, ViaRepoMetadataViewsDuplicateView, ViaRepoMetadataViewsMoveView, \
     ViaRepoMetadataTagsStatusManage, ViaRepoMetadataViewsDetailView, ViaRepoMetadataTagsLinks, ViaRepoMetadataFileTags, \
     ViaRepoMetadataTagFiles, ViaRepoMetadataTagsFiles, ViaRepoMetadataMergeTags, ViaRepoRecentlyChangedFiles, \
-    ViaRepoRecentlyDeletedFiles, ViaRepoSearchFilesView
+    ViaRepoRecentlyDeletedFiles, ViaRepoSearchFilesView, \
+    ViaRepoShareLinks, ViaRepoShareLink, ViaRepoUploadLinks, ViaRepoUploadLink
 from seahub.api2.endpoints.abuse_reports import AbuseReportsView
 from seahub.api2.endpoints.ocm import OCMProtocolView, OCMSharesView, OCMNotificationsView, \
     OCMSharesPrepareView, OCMSharePrepareView, OCMSharesReceivedView, OCMShareReceivedView
@@ -221,10 +221,10 @@ from seahub.api2.endpoints.repo_auto_delete import RepoAutoDeleteView
 from seahub.seadoc.views import sdoc_revision, sdoc_revisions, sdoc_to_docx, sdoc_to_markdown, sdoc_preview
 from seahub.ocm.settings import OCM_ENDPOINT
 from seahub.wiki2.views import wiki_view, wiki_publish_view, wiki_history_view, wiki_search_result_view
-from seahub.api2.endpoints.wiki2 import Wiki2FileView, Wiki2FileViewDuplicateView, Wiki2FileViews, Wiki2LinkedRepoFileUuidView, Wiki2PageConfigView, Wikis2View, Wiki2View, Wiki2ConfigView, Wiki2PagesView, Wiki2PageView, \
+from seahub.api2.endpoints.wiki2 import Wiki2PageConfigView, Wikis2View, Wiki2View, Wiki2ConfigView, Wiki2PagesView, Wiki2PageView, \
     Wiki2DuplicatePageView, WikiPageTrashView, Wiki2PublishView, Wiki2PublishConfigView, Wiki2PublishPageView, \
     WikiSearch, Wiki2MultiSearch, WikiConvertView, WikiPageExport, ImportConfluenceView, Wiki2ImportPageView, \
-    Wiki2SettingsView, Wiki2LinkedReposView, Wiki2FileViewRecords, Wiki2LinkedRepoDirView
+    Wiki2ImportSdocPageView
 from seahub.api2.endpoints.subscription import SubscriptionView, SubscriptionPlansView, SubscriptionLogsView
 from seahub.api2.endpoints.user_list import UserListView
 from seahub.api2.endpoints.seahub_io import SeahubIOStatus
@@ -244,7 +244,6 @@ urlpatterns = [
     path('oauth/', include('seahub.oauth.urls')),
     path('thirdparty-editor/', include('seahub.thirdparty_editor.urls')),
     path('ocm-via-webdav/', include('seahub.ocm_via_webdav.urls')),
-    path('cad/', include('seahub.cad.urls')),
 
     path('sso-to-thirdpart/', sso_to_thirdpart, name='sso-to-thirdpart'),
 
@@ -526,7 +525,6 @@ urlpatterns = [
     re_path(r'^api/v2.1/via-repo-token/batch-delete-item/$', ViaRepoBatchDelete.as_view(), name='via-repo-token-delete'),
     re_path(r'^api/v2.1/via-repo-token/file/$', ViaRepoTokenFile.as_view(), name='via-repo-token-file'),
     re_path(r'^api/v2.1/via-repo-token/move-dir/$', ViaRepoMoveDir.as_view(), name='via-repo-token-move-dir'),
-    re_path(r'^api/v2.1/via-repo-token/share-links/$', ViaRepoShareLink.as_view(), name='via-repo-token-share-links'),
     re_path(r'^api/v2.1/via-repo-token/metadata/records/$', ViaRepoMetadataRecords.as_view(), name='via-repo-token-metadata-records'),
     re_path(r'^api/v2.1/via-repo-token/metadata/views/$', ViaRepoMetadataViews.as_view(), name='via-repo-token-metadata-views'),
     re_path(r'^api/v2.1/via-repo-token/metadata/views/(?P<view_id>.+)/$', ViaRepoMetadataViewsDetailView.as_view(),
@@ -551,10 +549,10 @@ urlpatterns = [
             name='via-repo-token-metadata-merge-tags'),
     re_path(r'^api/v2.1/via-repo-token/recently-changed-files/$', ViaRepoRecentlyChangedFiles.as_view(), name='via-repo-token-recently-changed-files'),
     re_path(r'^api/v2.1/via-repo-token/recently-deleted-files/$', ViaRepoRecentlyDeletedFiles.as_view(), name='via-repo-token-recently-deleted-files'),
-
-    # user::related-files
-    re_path(r'^api/v2.1/related-files/$', RelatedFilesView.as_view(), name='api-v2.1-related-files'),
-    re_path(r'^api/v2.1/related-files/(?P<related_id>\d+)/$', RelatedFileView.as_view(), name='api-v2.1-related-file'),
+    re_path(r'^api/v2.1/via-repo-token/share-links/$', ViaRepoShareLinks.as_view(), name='via-repo-token-share-links'),
+    re_path(r'^api/v2.1/via-repo-token/share-links/(?P<token>[a-f0-9]+)/$', ViaRepoShareLink.as_view(), name='via-repo-token-share-link'),
+    re_path(r'^api/v2.1/via-repo-token/upload-links/$', ViaRepoUploadLinks.as_view(), name='via-repo-token-upload-links'),
+    re_path(r'^api/v2.1/via-repo-token/upload-links/(?P<token>[a-f0-9]+)/$', ViaRepoUploadLink.as_view(), name='via-repo-token-upload-link'),
 
     # user: markdown-lint
     re_path(r'^api/v2.1/markdown-lint/$', MarkdownLintView.as_view(), name='api-v2.1-markdown-lint'),
@@ -623,10 +621,6 @@ urlpatterns = [
     re_path(r'^api/v2.1/wikis2/$', Wikis2View.as_view(), name='api-v2.1-wikis2'),
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/$', Wiki2View.as_view(), name='api-v2.1-wiki2'),
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/config/$', Wiki2ConfigView.as_view(), name='api-v2.1-wiki2-config'),
-    re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/settings/$', Wiki2SettingsView.as_view(), name='api-v2.1-wiki2-settings'),
-    re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/linked-repos/$', Wiki2LinkedReposView.as_view(), name='api-v2.1-wiki2-linked-repos'),
-    re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/linked-repos/(?P<linked_repo_id>[-0-9a-f]{36})/dir/$', Wiki2LinkedRepoDirView.as_view(), name='api-v2.1-wiki2-linked-repo-dir'),
-    re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/linked-repos/(?P<linked_repo_id>[-0-9a-f]{36})/file-uuid/$', Wiki2LinkedRepoFileUuidView.as_view(), name='api-v2.1-wiki2-linked-repo-file-uuid'),
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/publish/config/$', Wiki2PublishConfigView.as_view(), name='api-v2.1-wiki2-publish-config'),
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/pages/$', Wiki2PagesView.as_view(), name='api-v2.1-wiki2-pages'),
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/page/(?P<page_id>[-0-9a-zA-Z]{4})/$', Wiki2PageView.as_view(), name='api-v2.1-wiki2-page'),
@@ -635,12 +629,9 @@ urlpatterns = [
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/publish/page/(?P<page_id>[-0-9a-zA-Z]{4})/$', Wiki2PublishPageView.as_view(), name='api-v2.1-wiki2-page'),
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/duplicate-page/$', Wiki2DuplicatePageView.as_view(), name='api-v2.1-wiki2-duplicate-page'),
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/import-page/$', Wiki2ImportPageView.as_view(), name='api-v2.1-wiki2-import-page'),
+    re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/import-sdoc-page/$', Wiki2ImportSdocPageView.as_view(), name='api-v2.1-wiki2-import-sdoc-page'),
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/trash/', WikiPageTrashView.as_view(), name='api-v2.1-wiki2-trash'),
     re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/publish/$', Wiki2PublishView.as_view(), name='api-v2.1-wiki2-publish'),
-    re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/file-views/$', Wiki2FileViews.as_view(), name='api-v2.1-wiki2-file-views'),
-    re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/file-views/(?P<file_view_id>\d+)/$', Wiki2FileView.as_view(), name='api-v2.1-wiki2-file-view'),
-    re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/file-views/(?P<file_view_id>\d+)/duplicate/$', Wiki2FileViewDuplicateView.as_view(), name='api-v2.1-wiki2-file-view-duplicate'),
-    re_path(r'^api/v2.1/wiki2/(?P<wiki_id>[-0-9a-f]{36})/file-view/(?P<file_view_id>\d+)/records/$', Wiki2FileViewRecords.as_view(), name='api-v2.1-wiki2-metadata-records'),
     re_path(r'^api/v2.1/wiki2/search/$', WikiSearch.as_view(), name='api-v2.1-wiki2-search'),
     re_path(r'^api/v2.1/wiki2/multi-search/$', Wiki2MultiSearch.as_view(), name='api-v2.1-wiki2-multi-search'),
     re_path(r'^api/v2.1/convert-wiki/$', WikiConvertView.as_view(), name='api-v2.1-wiki-convert'),
@@ -907,6 +898,7 @@ urlpatterns = [
     re_path(r'^api/v2.1/internal/repos/(?P<repo_id>[-0-9a-f]{36})/save-face/$', SeafileSaveFaceView.as_view(), name='api-v2.1-internal-save-face'),
     re_path(r'^api/v2.1/internal/check-share-link-thumbnail/$', CheckShareLinkThumbnailAccess.as_view(), name='api-v2.1-internal-check-share-link-thumbnail-access'),
     re_path(r'^api/v2.1/internal/convert-seadoc-image/(?P<doc_uuid>[-0-9a-f]{36})/$', InternalConvertSeadocImage.as_view(), name="api-v2.1-internal-file-download-link-access"),
+    re_path(r'^api/v2.1/internal/converter-file/$', InternalConverterFile.as_view(), name='internal-converter-file'),
 
     ### system admin ###
     re_path(r'^sys/seafadmin/delete/(?P<repo_id>[-0-9a-f]{36})/$', sys_repo_delete, name='sys_repo_delete'),

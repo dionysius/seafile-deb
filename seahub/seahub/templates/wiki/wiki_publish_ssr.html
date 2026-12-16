@@ -6,7 +6,7 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>{{ wiki_title }} - {{ wiki_repo_name }}</title>
+        <title>{% if wiki_title %}{{ wiki_title }} - {% endif %}{{ wiki_repo_name }}</title>
         <meta name="keywords" content="{% trans 'File, Collaboration, Team, Organization' %}">
         {% if site_description != '' %}
         <meta name="description" content="{{ site_description }}">
@@ -14,8 +14,8 @@
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="{{ site_name }}">
         <meta property="og:url" content="{{ service_url }}{{ request.path }}">
-        <meta property="og:title" content="{{ wiki_title }} - {{ wiki_repo_name }}">
-        <meta property="og:description" content="{{ wiki_title }}">
+        <meta property="og:title" content="{% if wiki_title %}{{ wiki_title }} - {% endif %}{{ wiki_repo_name }}">
+        <meta property="og:description" content="{% if wiki_title %}{{ wiki_title }}{% else %}{{ wiki_repo_name }}{% endif %}">
         <meta http-equiv="x-ua-compatible" content="ie=edge">
         <meta name="color-scheme" content="dark light">
         <link
@@ -25,9 +25,8 @@
             id="favicon"
         >
         <link rel="apple-touch-icon" href="{{ MEDIA_URL }}{{ apple_touch_icon_path }}">
-        <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/sf_font3/iconfont.css">
         <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/seafile-ui.css?t=20260713">
-        <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/seahub_react.css?t=20260105">
+        <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/seahub_react.css?t=1793185810000">
         <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}seafile-editor/seafile-editor-font.css">
         <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}sdoc-editor/sdoc-editor-font.css">
         <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}sdoc-editor/sdoc-editor-print.css">
@@ -570,6 +569,100 @@ function getElement(id) {
   var HASH_SCROLL_RETRY_DELAY = 150;
   var HASH_SCROLL_MAX_RETRIES = 5;
   var hashScrollTimer = null;
+  var scrollSaveTimer = null;
+  var scrollRestoreCleanup = null;
+  var isContentReady = true;
+
+  function getScrollContainer() {
+    return getElement('wiki-scroll-container') || getElement('sdoc-scroll-container');
+  }
+
+  function saveCurrentScrollPosition() {
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = null;
+    var scrollContainer = getScrollContainer();
+    if (!scrollContainer || !isContentReady || scrollRestoreCleanup) return;
+    var pageId = getCurrentNavPageId() || getPageIdFromPath(window.location.pathname);
+    if (window.history.state && window.history.state.pageid && pageId && window.history.state.pageid !== pageId) return;
+    window.history.replaceState(
+      Object.assign({}, window.history.state || {}, {
+        pageid: pageId,
+        scrollTop: scrollContainer.scrollTop
+      }),
+      '',
+      window.location.pathname + window.location.search + window.location.hash
+    );
+  }
+
+  function scheduleSaveScrollPosition() {
+    if (!isContentReady || scrollRestoreCleanup) return;
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(saveCurrentScrollPosition, 100);
+  }
+
+  function restoreScrollPosition() {
+    var savedScrollTop = window.history.state && window.history.state.scrollTop;
+    if (typeof savedScrollTop !== 'number') return false;
+
+    if (scrollRestoreCleanup) scrollRestoreCleanup();
+    if (hashScrollTimer) {
+      clearTimeout(hashScrollTimer);
+      hashScrollTimer = null;
+    }
+
+    var scrollContainer = getScrollContainer();
+    if (!scrollContainer) return false;
+
+    var targetPathname = window.location.pathname;
+    var interruptEvents = ['wheel', 'touchstart', 'pointerdown'];
+    var interruptKeys = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ', 'Spacebar'];
+    var resizeTarget = scrollContainer.querySelector('#sdoc-editor') || scrollContainer.firstElementChild;
+    var resizeObserver = null;
+    var restoreTimer = null;
+    function onKeydown(event) {
+      if (interruptKeys.indexOf(event.key) !== -1) {
+        cleanup();
+      }
+    }
+    function cleanup() {
+      scrollRestoreCleanup = null;
+      clearTimeout(restoreTimer);
+      restoreTimer = null;
+      interruptEvents.forEach(function (eventName) {
+        scrollContainer.removeEventListener(eventName, cleanup);
+      });
+      window.removeEventListener('keydown', onKeydown, true);
+      if (resizeObserver) resizeObserver.disconnect();
+    }
+    function tryRestore() {
+      var container = getScrollContainer();
+      if (!container || window.location.pathname !== targetPathname) {
+        cleanup();
+        return;
+      }
+      container.scrollTop = savedScrollTop;
+      if (Math.abs(container.scrollTop - savedScrollTop) <= 2) {
+        cleanup();
+      }
+    }
+    resizeObserver = resizeTarget && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(tryRestore) : null;
+    scrollRestoreCleanup = cleanup;
+    interruptEvents.forEach(function (eventName) {
+      scrollContainer.addEventListener(eventName, cleanup, { passive: true });
+    });
+    window.addEventListener('keydown', onKeydown, true);
+    if (resizeObserver) resizeObserver.observe(resizeTarget);
+    tryRestore();
+    if (scrollRestoreCleanup === cleanup) {
+      restoreTimer = setTimeout(function () {
+        cleanup();
+        if (window.location.pathname === targetPathname) {
+          saveCurrentScrollPosition();
+        }
+      }, 3000);
+    }
+    return true;
+  }
 
   function dispatchWikiNavigate(pageId) {
     if (!pageId) return;
@@ -948,15 +1041,25 @@ function getElement(id) {
     if (!pageId || !getNavLinkByPageId(pageId)) return false;
 
     options = options || {};
+    var isPageChanged = pageId !== getCurrentNavPageId();
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = null;
 
     var nextUrl = targetUrl || buildPageUrl(pageId);
     var currentUrl = window.location.pathname + window.location.search + window.location.hash;
+    if (nextUrl !== currentUrl && !options.replaceHistory && !options.skipHistory) {
+      saveCurrentScrollPosition();
+    }
+    if (scrollRestoreCleanup) scrollRestoreCleanup();
     if (nextUrl !== currentUrl) {
       if (options.replaceHistory) {
         window.history.replaceState({ pageid: pageId }, '', nextUrl);
       } else if (!options.skipHistory) {
         window.history.pushState({ pageid: pageId }, '', nextUrl);
       }
+    }
+    if (isPageChanged) {
+      isContentReady = false;
     }
 
     clearActiveBlockTarget();
@@ -966,8 +1069,8 @@ function getElement(id) {
     updateWikiPageCover(pageId);
     updateWikiPageFavicon(pageId);
     updateWikiBreadcrumb(pageId);
-    var scrollContainer = getElement('wiki-scroll-container');
-    if (scrollContainer) {
+    var scrollContainer = getScrollContainer();
+    if (scrollContainer && !options.skipHistory) {
       scrollContainer.scrollTop = 0;
     }
     dispatchWikiNavigate(pageId);
@@ -1476,7 +1579,7 @@ function getElement(id) {
     var retryCount = 0;
 
     function tryScroll() {
-      var scrollContainer = getElement('wiki-scroll-container');
+      var scrollContainer = getScrollContainer();
       var editor = getElement('sdoc-editor');
       if (!scrollContainer || !editor) return;
 
@@ -1751,12 +1854,34 @@ function getElement(id) {
     clearActiveBlockTarget();
   });
 
+  var initialScrollContainer = getScrollContainer();
+  if (initialScrollContainer) {
+    initialScrollContainer.addEventListener('scroll', scheduleSaveScrollPosition, { passive: true });
+    initialScrollContainer.addEventListener('scrollend', saveCurrentScrollPosition, { passive: true });
+  }
+  document.addEventListener('click', function (event) {
+    if (event.target && event.target.closest && event.target.closest('a[href]')) {
+      saveCurrentScrollPosition();
+    }
+  }, true);
+
   window.addEventListener('wiki:navigate', function () {
     clearActiveBlockTarget();
     requestAnimationFrame(function () {
       bindWikiContentLinks();
       initializeHeaderCollapseState();
-      scrollToHashTarget();
+      if (typeof (window.history.state && window.history.state.scrollTop) !== 'number') {
+        scrollToHashTarget();
+      }
+    });
+  });
+
+  window.addEventListener('wiki:content-ready', function () {
+    requestAnimationFrame(function () {
+      if (!restoreScrollPosition()) {
+        scrollToHashTarget();
+      }
+      isContentReady = true;
     });
   });
 
@@ -1764,21 +1889,23 @@ function getElement(id) {
     scrollToHashTarget();
   });
 
-  var hasHandledInitialPopstate = false;
-
   window.addEventListener('popstate', function (e) {
-    if (!hasHandledInitialPopstate) {
-      hasHandledInitialPopstate = true;
-
-      // Some browsers may emit an initial popstate on page load or refresh.
-      // The page content is already rendered from the current URL, so skip the
-      // first popstate-driven navigation entirely.
-      return;
-    }
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = null;
+    if (scrollRestoreCleanup) scrollRestoreCleanup();
 
     var pageId = e.state && e.state.pageid;
     if (!pageId) {
-      pageId = getPageIdFromPath(window.location.pathname) || getCurrentNavPageId();
+      pageId = getPageIdFromPath(window.location.pathname) || getFirstNavPageId() || getCurrentNavPageId();
+    }
+
+    // Same-page history transitions (e.g. root URL <-> page URL, or initial popstate)
+    // already have the target content rendered; restore scroll directly.
+    if (pageId === getCurrentNavPageId()) {
+      if (!restoreScrollPosition()) {
+        scrollToHashTarget();
+      }
+      return;
     }
 
     if (!navigateToWikiPage(pageId, buildPageUrl(pageId), { skipHistory: true })) {
@@ -1793,7 +1920,9 @@ function getElement(id) {
   updateWikiPageCover(initialPageId);
   updateWikiPageFavicon(initialPageId);
   updateWikiBreadcrumb(initialPageId);
-  scrollToHashTarget();
+  if (!restoreScrollPosition()) {
+    scrollToHashTarget();
+  }
 })();
         </script>
         {% render_bundle 'wikiViewer' 'js' %}

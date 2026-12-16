@@ -29,7 +29,7 @@
 
 .search-container .input-icon {
   position: relative;
-  margin: 0 16px;
+  margin: 0 12px 0 16px;
 }
 
 .search-container .input-icon svg.input-icon-addon {
@@ -83,11 +83,6 @@
 .search-icon-right:hover {
   background-color: var(--bs-icon-btn-hover-bg-color);
   border-radius: 4px;
-}
-
-.search-icon-right.sf3-font-set-up {
-  left: auto;
-  right: 25px;
 }
 
 .search-icon-arrow {
@@ -325,11 +320,6 @@
   width: 30rem;
 }
 
-.search-page .search-page-container .sf3-font-angles-up,
-.search-page .search-page-container .sf3-font-angles-down {
-  font-size: 1rem;
-}
-
 .search-page .advanced-search .search-file-types .search-input {
   padding-left: 0.5rem;
   width: 30rem;
@@ -547,12 +537,19 @@
   padding-top: 12px;
 }
 
-.search-types>div {
+.search-types>button {
   position: relative;
+  display: block;
+  width: 100%;
   height: 40px;
   line-height: 40px;
   cursor: pointer;
   padding: 0px 40px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   border-radius: 4px;
 }
 
@@ -560,8 +557,8 @@
   background-color: var(--bs-active-secondary-bg);
 }
 
-.search-types>div:focus,
-.search-types>div:hover {
+.search-types>button:focus-visible,
+.search-types>button:hover {
   background-color: var(--bs-hover-secondary-bg);
 }
 
@@ -570,7 +567,6 @@
   color: var(--bs-body-secondary-color);
 }
 
-.search-types .sf3-font-enter,
 .search-types .search-types-enter-icon {
   position: absolute;
   right: 12px;

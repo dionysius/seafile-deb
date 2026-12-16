@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-12-05 10:24+0800\n"
+"POT-Creation-Date: 2026-12-01 15:29+0800\n"
 "PO-Revision-Date: 2024-02-06 08:23+0000\n"
 "Last-Translator: Seafile Info <info@seafile.com>, 2025\n"
 "Language-Team: Spanish (https://app.transifex.com/haiwen/teams/5086/es/)\n"
@@ -23,142 +23,142 @@ msgstr ""
 "Language: es\n"
 "Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
 
-#: templates/help/base.html:34
+#: templates/help/base.html:40
 msgid "Side Nav Menu"
 msgstr "Menú Lateral de Navegación"
 
-#: templates/help/base.html:48 templates/help/base.html:50
+#: templates/help/base.html:54 templates/help/base.html:56
 #: templates/help/introduction.html:6
 msgid "Introduction"
 msgstr "Introducción"
 
-#: templates/help/base.html:53
+#: templates/help/base.html:59
 msgid "Managing files and folders"
 msgstr "Administrando archivos y carpetas"
 
-#: templates/help/base.html:55 templates/help/libraries_managing.html:5
+#: templates/help/base.html:61 templates/help/libraries_managing.html:5
 msgid "Managing files with libraries"
 msgstr "Administrando archivos con bibliotecas"
 
-#: templates/help/base.html:56
+#: templates/help/base.html:62
 msgid "Restoring deleted files"
 msgstr "Restaurando archivos eliminados"
 
-#: templates/help/base.html:57
+#: templates/help/base.html:63
 msgid "Finding old file versions"
 msgstr "Buscando versiones anteriores de archivo"
 
-#: templates/help/base.html:58
+#: templates/help/base.html:64
 #: templates/help/library_history_and_snapshots.html:6
 msgid "Library history and snapshots"
 msgstr "Historial de la biblioteca e instantáneas"
 
-#: templates/help/base.html:59
+#: templates/help/base.html:65
 msgid "Setting history retention period"
 msgstr "Estableciendo período de retención del historial"
 
-#: templates/help/base.html:60 templates/help/deleting_a_library.html:5
+#: templates/help/base.html:66 templates/help/deleting_a_library.html:5
 msgid "Deleting a library"
 msgstr "Borrando una biblioteca"
 
-#: templates/help/base.html:61
+#: templates/help/base.html:67
 #: templates/help/viewing_files_within_web_app.html:5
 msgid "Viewing files within Web App"
 msgstr "Visualizando archivos con Web App"
 
-#: templates/help/base.html:62 templates/help/full_text_file_search.html:5
+#: templates/help/base.html:68 templates/help/full_text_file_search.html:5
 msgid "Full text file search"
 msgstr "Búsqueda de texto completo en archivo"
 
-#: templates/help/base.html:65
+#: templates/help/base.html:71
 msgid "Sharing and collaboration"
 msgstr "Compartiendo y colaboración"
 
-#: templates/help/base.html:67 templates/help/sharing_files_and_folders.html:5
+#: templates/help/base.html:73 templates/help/sharing_files_and_folders.html:5
 msgid "Sharing files and folders"
 msgstr "Compartiendo archivos y carpetas"
 
-#: templates/help/base.html:68 templates/help/groups_managing.html:5
+#: templates/help/base.html:74 templates/help/groups_managing.html:5
 msgid "Managing groups"
 msgstr "Administrando grupos"
 
-#: templates/help/base.html:69
+#: templates/help/base.html:75
 msgid "Locking files"
 msgstr "Bloqueando archivos"
 
-#: templates/help/base.html:70
+#: templates/help/base.html:76
 msgid "Folder permission"
 msgstr "Permiso de carpeta"
 
-#: templates/help/base.html:71
+#: templates/help/base.html:77
 msgid "Departments sharing"
 msgstr "Compartiendo en departamentos"
 
-#: templates/help/base.html:74
+#: templates/help/base.html:80
 msgid "Wiki and knowledge management"
 msgstr "Administración de Wiki y conocimiento"
 
-#: templates/help/base.html:76 templates/help/manage_library_as_wiki.html:5
+#: templates/help/base.html:82 templates/help/manage_library_as_wiki.html:5
 msgid "Managing a library as Wiki"
 msgstr "Administrando una  biblioteca como Wiki"
 
-#: templates/help/base.html:79
+#: templates/help/base.html:85
 msgid "Desktop client and syncing"
 msgstr "Cliente de escritorio y sincronización"
 
-#: templates/help/base.html:81
+#: templates/help/base.html:87
 msgid "Install and sync files"
 msgstr "Instalar y sincronizar archivos"
 
-#: templates/help/base.html:82
+#: templates/help/base.html:88
 msgid "Syncing existing folders"
 msgstr "Sincronizando carpetas existentes"
 
-#: templates/help/base.html:83 templates/help/selective_sync.html:6
+#: templates/help/base.html:89 templates/help/selective_sync.html:6
 msgid "Selectively sync sub-folders"
 msgstr "Sincronizar sub-carpetas selectivamente"
 
-#: templates/help/base.html:84 templates/help/read-only_syncing.html:5
+#: templates/help/base.html:90 templates/help/read-only_syncing.html:5
 msgid "Read-only syncing"
 msgstr "Sincronización de Sólo-Lectura"
 
-#: templates/help/base.html:85
+#: templates/help/base.html:91
 msgid "Unsync and resync libraries"
 msgstr "Desincronizar y resincronizar bibliotecas"
 
-#: templates/help/base.html:86 templates/help/sync_interval.html:6
+#: templates/help/base.html:92 templates/help/sync_interval.html:6
 msgid "Setting sync interval"
 msgstr "Estableciendo el intervalo de sincronización"
 
-#: templates/help/base.html:87
+#: templates/help/base.html:93
 msgid "Proxy settings"
 msgstr "Configuración de proxy"
 
-#: templates/help/base.html:88 templates/help/conflicts.html:5
+#: templates/help/base.html:94 templates/help/conflicts.html:5
 msgid "File conflicts"
 msgstr "Conflictos de archivo"
 
-#: templates/help/base.html:89
+#: templates/help/base.html:95
 msgid "Excluding files"
 msgstr "Excluyendo archivos"
 
-#: templates/help/base.html:92
+#: templates/help/base.html:98
 msgid "Drive client"
 msgstr "Cliente Drive"
 
-#: templates/help/base.html:94 templates/help/using_drive_client.html:6
+#: templates/help/base.html:100 templates/help/using_drive_client.html:6
 msgid "Using Seafile drive client"
 msgstr "Utilizando el cliente drive de Seafile"
 
-#: templates/help/base.html:95
+#: templates/help/base.html:101
 msgid "Using drive client 2.0 on Windows"
 msgstr "Utilizando el cliente drive 2.0 en Windows"
 
-#: templates/help/base.html:98
+#: templates/help/base.html:104
 msgid "Security and encryption"
 msgstr "Seguridad y encriptación"
 
-#: templates/help/base.html:100
+#: templates/help/base.html:106
 msgid "How to use encrypted libraries"
 msgstr "Como usar bibliotecas encriptadas"
 
@@ -349,11 +349,8 @@ msgstr ""
 msgid ""
 "Department libraries can be created by the system admin or department admin."
 " There is also an option to control whether individual users can share "
-"libraries to a department."
+"libraries with a department."
 msgstr ""
-"Las bibliotecas departamentales pueden ser creadas por el administrador del "
-"sistema o por el del departamento. También existe una opción para controlar "
-"si un usuario individual puede compartir bibliotecas a un departamento."
 
 #: templates/help/departments.html:33
 msgid ""
@@ -419,11 +416,9 @@ msgstr "Renombrar una biblioteca"
 
 #: templates/help/departments.html:48
 msgid ""
-"Share a library to users or groups outside of this department. This is very "
-"useful for cross-department collaboration."
+"Share a library with users or groups outside of this department. This is "
+"very useful for cross-department collaboration."
 msgstr ""
-"Compartir una biblioteca a usuarios o grupos fuera de este departamento. "
-"Ësto es muy útil para la colaboración inter-departamental."
 
 #: templates/help/departments.html:49
 #, python-format
@@ -769,6 +764,12 @@ msgstr ""
 "SeaDrive. Esto es un comportamiento previsto. No necesita eliminarlos si aún"
 " necesita acceder a la cuenta más tarde."
 
+#: templates/help/drive_client_2.0_for_windows_10.html:52
+msgid ""
+"In some corner cases, the \"SeaDrive\" shortcut will be left-over in Windows"
+" Explorer and you want to remove it."
+msgstr ""
+
 #: templates/help/drive_client_2.0_for_windows_10.html:53
 msgid ""
 "You can usually remove those shortcuts by uninstalling SeaDrive program and "
@@ -1108,38 +1109,26 @@ msgstr ""
 
 #: templates/help/folder_permission.html:10
 msgid ""
-"You shared a library to a group with \"read only\" permission. You also want"
-" to allow a specific member of the group to modify files in one sub-folder. "
-"You can grant write permission of this sub-folder to this person."
+"You shared a library with a group with \"read only\" permission. You also "
+"want to allow a specific member of the group to modify files in one sub-"
+"folder. You can grant write permission of this sub-folder to this person."
 msgstr ""
-"Compartió una biblioteca a un grupo con permiso \"sólo lectura\". También "
-"desea permitir que un determinado miembro del grupo pueda modificar archivos"
-" en una sub-carpeta. Puede conceder permiso de escritura en esta carpera, a "
-"esa persona."
 
 #: templates/help/folder_permission.html:11
 msgid ""
-"You shared a library to 3 groups. There are 3 sub-folders under that "
+"You shared a library with 3 groups. There are 3 sub-folders under that "
 "library, one for each group to upload files. However you don't want users to"
 " change files not belong to his/her group. You can grant write permission of"
 " a sub-folder only to its group."
 msgstr ""
-"Compartió una biblioteca con 3 grupos. Hay 3 sub-carpetas en esa biblioteca,"
-" una para cada grupo, para subir archivos. Sin embargo, no desea que los "
-"usuarios modifiquen archivos que no le pertenecen a su grupo. Puede conceder"
-" permiso de escritura a la sub-carpeta, sólo a su grupo."
 
 #: templates/help/folder_permission.html:13
 msgid ""
-"Folder permissions are only effective for libraries and folders you share to"
-" others. To effectively set folder permissions to its sub-folders, you "
+"Folder permissions are only effective for libraries and folders you share "
+"with others. To effectively set folder permissions to its sub-folders, you "
 "should first share the parent library or folder; otherwise the folder "
 "permission won't take effect."
 msgstr ""
-"Los permisos de las carpetas sólo son efectivos para las bibliotecas que "
-"comparte con otros. Para establecer efectivamente los permisos a sus sub-"
-"carpetas, debe primero compartir la biblioteca o carpeta superior; de lo "
-"contrario el permiso de la carpeta no tendrá efecto."
 
 #: templates/help/folder_permission.html:14
 msgid ""
@@ -1226,18 +1215,11 @@ msgstr "Avanzado: prioridad entre los diferentes permisos"
 #: templates/help/folder_permission.html:27
 msgid ""
 "Folder permissions have higher priority than the permission set in share. "
-"For example, if you share a library to user A with \"read write\" "
+"For example, if you share a library with user A with \"read write\" "
 "permission, and also set \"read only\" permission to a sub-folder of that "
 "library. Then user A only has \"read only\" access to the sub-folder, while "
 "he/she has \"read write\" access to all other sub-folders and files."
 msgstr ""
-"Los permisos de las carpetas tienen mayor prioridad que el permiso "
-"establecido en el recurso compartido. Por ejemplo, si comparte una "
-"biblioteca con el usuario A con permiso de \"lectura y escritura\", y "
-"también establece un permiso de \"sólo lectura\" para una subcarpeta de esa "
-"biblioteca, entonces el usuario A sólo tiene acceso de \"sólo lectura\" a la"
-" subcarpeta, mientras que tiene acceso de \"lectura y escritura\" a todas "
-"las demás subcarpetas y archivos."
 
 #: templates/help/folder_permission.html:28
 msgid ""
@@ -1350,11 +1332,9 @@ msgstr ""
 
 #: templates/help/groups_managing.html:6
 msgid ""
-"Creating a group is a convenient way to share files to many people. In "
+"Creating a group is a convenient way to share files with many people. In "
 "Seafile, you can create and manage a group easily."
 msgstr ""
-"Crear un grupo es una manera conveniente de compartir archivos con muchas "
-"personas. En Seafile puede crear y gesionar un grupo fácilmente."
 
 #: templates/help/groups_managing.html:7
 msgid "Here is how groups work in Seafile:"
@@ -1388,11 +1368,8 @@ msgstr ""
 msgid ""
 "Click on the \"Shared with groups\" tab on the left panel, and you'll see "
 "all the groups you're in. Clicking into any group, you'll see the libraries "
-"shared into this group."
+"shared with this group."
 msgstr ""
-"Haga click en la pestaña \"Compartido con grupos\" del panel izquierdo, y "
-"verá todos los grupos a los que pertenece. Haciendo click en cualquier "
-"grupo, verá las bibliotecas compartidas con ese grupo."
 
 #: templates/help/groups_managing.html:14
 msgid ""
@@ -1408,11 +1385,8 @@ msgstr ""
 #, python-format
 msgid ""
 "See <a href=\"%(SITE_ROOT)shelp/sharing_files_and_folders/\">sharing files "
-"and folders</a> about how to share libraries or folders to a group."
+"and folders</a> about how to share libraries or folders with a group."
 msgstr ""
-"Vea <a href=\"%(SITE_ROOT)shelp/sharing_files_and_folders/\">compartiendo "
-"archivos y carpetas</a> acerca de como compartir bibliotecas o carpetas con "
-"un grupo."
 
 #: templates/help/ignore.html:6
 msgid "Excluding files/folders from syncing"
@@ -1751,6 +1725,13 @@ msgstr ""
 "modificación. Podrá ver el estado de la biblioteca en ese instante de "
 "tiempo."
 
+#: templates/help/library_history_and_snapshots.html:13
+msgid ""
+"In the snapshot view, you can download or restore any file or folder. If "
+"you're the library's owner, you can restore the entire library to this point"
+" of time."
+msgstr ""
+
 #: templates/help/library_history_and_snapshots.html:15
 #, python-format
 msgid ""
@@ -1886,6 +1867,19 @@ msgid ""
 msgstr ""
 "La interfaz del navegador de archivos proporciona un resumen de todas las "
 "etiquetas de archivos en la biblioteca actual."
+
+#: templates/help/read-only_syncing.html:6
+#, python-format
+msgid ""
+"For read-only libraries or folders, Seafile will show a forbidden icon (<img"
+" src=\"%(MEDIA_URL)simg/help/read_only.png\" alt=\"\" width=\"24\" />) to "
+"indicate they are read-only. However, users can still modify the synced "
+"local copies. When a local copy is modified, Seafile will ignore the "
+"modified one. When the copy at the server is also modified, the client will "
+"popup a notification, saying that the local modified copy conflicts with the"
+" copy at the server side. To prevent data loss, the local copy is renamed to"
+" a conflict file."
+msgstr ""
 
 #: templates/help/read-only_syncing.html:7
 msgid ""
@@ -2143,6 +2137,13 @@ msgstr ""
 "También puede establecer permisos de acceso a enlaces de compartir. Hay tres"
 " tipos de permisos:"
 
+#: templates/help/sharing_files_and_folders.html:21
+msgid ""
+"Preview and Download: the file or files in the folder can be downloaded. If "
+"the type of files can be previewed in web browser, they can also be viewed "
+"online (e.g. Office files)."
+msgstr ""
+
 #: templates/help/sharing_files_and_folders.html:22
 msgid ""
 "Preview only: the file or files in the folder can only be viewed in web "
@@ -2268,34 +2269,28 @@ msgstr "Compartir bibliotecas o carpetas"
 
 #: templates/help/sharing_files_and_folders.html:45
 msgid ""
-"You can share a library or folder to other registered Seafile users. The "
+"You can share a library or folder with other registered Seafile users. The "
 "shared library or folder can be accessed by others with the web app and "
 "Seafile clients."
 msgstr ""
-"Puede compartir una biblioteca o carpeta con otros usuarios registrados de "
-"Seafile. La biblioteca o carpeta compartida se puede acceder a través de la "
-"aplicación web y los clientes de Seafile."
 
 #: templates/help/sharing_files_and_folders.html:46
 msgid "You can choose the range of the share:"
 msgstr "Puede elegir el rango de la compartición:"
 
 #: templates/help/sharing_files_and_folders.html:48
-msgid "Share to user: You can share to one or more users."
-msgstr "Compartir con usuario: puede compartir con uno o varios usuarios."
+msgid "Share with user: You can share with one or more users."
+msgstr ""
 
 #: templates/help/sharing_files_and_folders.html:49
-msgid "Share to group: You can share to a group."
-msgstr "Compartir con grupo: puede compartir con un grupo."
+msgid "Share with group: You can share with a group."
+msgstr ""
 
 #: templates/help/sharing_files_and_folders.html:50
 msgid ""
-"Share to organization: If you're using a private server, sometimes it's "
-"useful to share to all members on the server (the entire organization)."
+"Share with organization: If you're using a private server, sometimes it's "
+"useful to share with all members on the server (the entire organization)."
 msgstr ""
-"Compartir con organización: si está utilizando un servidor privado, a veces "
-"es útil compartir con todos los miembros del servidor (toda la "
-"organización)."
 
 #: templates/help/sharing_files_and_folders.html:52
 msgid "You can also set permission on the share:"
@@ -2335,8 +2330,8 @@ msgstr ""
 " s de un navegador web. Los archivos no se pueden descargar."
 
 #: templates/help/sharing_files_and_folders.html:60
-msgid "To share a library or folder to a user or group:"
-msgstr "Para compartir una biblioteca o carpeta con un usuario o grupo:"
+msgid "To share a library or folder with a user or group:"
+msgstr ""
 
 #: templates/help/sharing_files_and_folders.html:62
 msgid ""
@@ -2348,38 +2343,26 @@ msgstr ""
 
 #: templates/help/sharing_files_and_folders.html:63
 msgid ""
-"A pop-up window will appear with share options. Click the \"Share to user\" "
-"or \"Share to group\" tab on the left panel. Select the user or group. Then "
-"click \"Submit\"."
+"A pop-up window will appear with share options. Click the \"Share with "
+"user\" or \"Share with group\" tab on the left panel. Select the user or "
+"group. Then click \"Submit\"."
 msgstr ""
-"Se abrir  una ventana emergente con opciones de compartir. Haga clic en la "
-"pesta a \"Compartir con usuario\" o \"Compartir con grupo\" en el panel "
-"izquierdo. Seleccione el usuario o grupo. Luego haga clic en \"Enviar\"."
 
 #: templates/help/sharing_files_and_folders.html:65
 msgid ""
-"After you share a library or folder to a user, the user can see it by "
+"After you share a library or folder with a user, the user can see it by "
 "clicking the \"Shared with me\" tab on the left panel in Seafile web app. If"
-" you share it to a group, the group members can only see it by navigating "
+" you share it with a group, the group members can only see it by navigating "
 "into the group."
 msgstr ""
-"Despu s de compartir una biblioteca o carpeta con un usuario, el usuario "
-"puede verla haciendo clic en la pesta a \"Compartido con m\" en el panel "
-"izquierdo en la aplicaci n web de Seafile. Si la comparte con un grupo, los "
-"miembros del grupo solo pueden verla navegando en el grupo."
 
 #: templates/help/sharing_files_and_folders.html:66
 msgid ""
-"To share a library to the entire organization: In Seafile web app, click the"
-" \"Shared with all\" tab on the left panel. Then click the \"Add Library\" "
-"button. In the drop-down menu, you can choose to share an existing library "
-"or create a new library and share it."
+"To share a library with the entire organization: In Seafile web app, click "
+"the \"Shared with all\" tab on the left panel. Then click the \"Add "
+"Library\" button. In the drop-down menu, you can choose to share an existing"
+" library or create a new library and share it."
 msgstr ""
-"Para compartir una biblioteca con toda la organizaci n: en la aplicaci n web"
-" de Seafile, haga clic en la pesta a \"Compartido con todos\" en el panel "
-"izquierdo. Luego haga clic en el bot n \"A adir Biblioteca\". En el men  "
-"desplegable, puede elegir compartir una biblioteca existente o crear una "
-"nueva y compartirla."
 
 #: templates/help/sharing_files_and_folders.html:67
 msgid "Internal links"
@@ -2659,11 +2642,9 @@ msgstr "S lo lectura"
 
 #: templates/help/using_drive_client.html:70
 msgid ""
-"The folder or library of this file is shared with read-only permission to "
+"The folder or library of this file is shared with read-only permission with "
 "you. You cannot modify, delete or move the file."
 msgstr ""
-"La carpeta o biblioteca de este archivo se ha compartido con permiso de "
-"lectura a usted. No puede modificar, eliminar o mover el archivo."
 
 #: templates/help/using_drive_client.html:74
 msgid ""

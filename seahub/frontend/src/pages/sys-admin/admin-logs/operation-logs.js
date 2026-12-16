@@ -1,16 +1,13 @@
 import React, { Component } from 'react';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
 import PropTypes from 'prop-types';
 import { systemAdminAPI } from '@/api/system-admin-api';
 import EmptyTip from '@/components/empty-tip';
 import Loading from '@/components/loading';
 import Paginator from '@/components/paginator';
 import { gettext, siteRoot, enableSysAdminViewRepo, isPro } from '@/utils/constants';
+import dayjs from '@/utils/dayjs';
 import { Utils } from '@/utils/utils';
 import UserLink from '../user-link';
-
-dayjs.extend(relativeTime);
 
 class Content extends Component {
 
@@ -106,6 +103,8 @@ class Item extends Component {
       case 'user_add': return gettext('Add User');
       case 'user_delete': return gettext('Delete User');
       case 'user_migrate': return gettext('Migrate User');
+      case 'user_activate': return gettext('Activate User');
+      case 'user_deactivate': return gettext('Deactivate User');
       case 'group_member_add': return gettext('Add User to Group');
       case 'group_member_delete': return gettext('Delete User from Group');
       default: return '';
@@ -191,6 +190,16 @@ class Item extends Component {
         detailText = gettext('User migrate from {user_from} to {user_to}')
           .replace('{user_from}', '<span class="font-weight-bold">' + detail.from + '</span>')
           .replace('{user_to}', '<span class="font-weight-bold">' + detail.to + '</span>');
+        return detailText;
+
+      case 'user_activate':
+        detailText = gettext('Activated user {user}')
+          .replace('{user}', '<a href="' + userPageUrl + '">' + Utils.HTMLescape(detail.contact_email || detail.email) + '</a>');
+        return detailText;
+
+      case 'user_deactivate':
+        detailText = gettext('Deactivated user {user}')
+          .replace('{user}', '<a href="' + userPageUrl + '">' + Utils.HTMLescape(detail.contact_email || detail.email) + '</a>');
         return detailText;
 
       case 'group_member_add':

@@ -1750,9 +1750,9 @@ export const Utils = {
     // 65~90：A~Z
     // 91~96：[~`
     // 97~122：a~z
-    // 123~127：{~
+    // 123~126：{~
     for (var i = 0; i < length - 4; i++) {
-      password += String.fromCharCode(this.generateSecureRandomInRange(33, 127));
+      password += String.fromCharCode(this.generateSecureRandomInRange(33, 126));
     }
 
     return password;
@@ -2017,7 +2017,8 @@ export const Utils = {
 
 };
 
-export const isMobile = (typeof (window) !== 'undefined') && (window.innerWidth < 768 || navigator.userAgent.toLowerCase().match(/(ipod|ipad|iphone|android|coolpad|mmp|smartphone|midp|wap|xoom|symbian|j2me|blackberry|wince)/i) != null);
+export const isMobileDevice = (typeof (window) !== 'undefined') && navigator.userAgent.toLowerCase().match(/(ipod|ipad|iphone|android|coolpad|mmp|smartphone|midp|wap|xoom|symbian|j2me|blackberry|wince)/i) != null;
+export const isMobile = (typeof (window) !== 'undefined') && (window.innerWidth < 768 || isMobileDevice);
 
 export const evaluatePasswordStrength = (password) => {
   let strength = 0;

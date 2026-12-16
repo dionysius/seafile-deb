@@ -5,6 +5,7 @@ export const defaultContentForSDoc = {
 
 export const dirPath = '/';
 export const gettext = window.gettext || ((str) => str);
+export const pgettext = window.pgettext || ((ctx, str) => str);
 
 export const internalFilePath = '/_Internal/seatable-integration.json';
 
@@ -60,6 +61,7 @@ export const isEmailConfigured = window.app.pageOptions.isEmailConfigured === 'T
 export const enableUploadFolder = window.app.pageOptions.enableUploadFolder === 'True';
 export const enableResumableFileUpload = window.app.pageOptions.enableResumableFileUpload === 'True';
 export const resumableUploadFileBlockSize = window.app.pageOptions.resumableUploadFileBlockSize;
+export const storages = window.app.pageOptions.storages; // storage backends
 export const enableStorageClasses = window.app.pageOptions.enableStorageClasses;
 export const libraryTemplates = window.app.pageOptions.libraryTemplates; // library templates
 export const enableRepoSnapshotLabel = window.app.pageOptions.enableRepoSnapshotLabel;
@@ -184,6 +186,7 @@ export const orgEnableAdminInviteUser = window.org ? window.org.pageOptions.orgE
 export const orgEnableAdminDeleteOrg = window.org ? window.org.pageOptions.orgEnableAdminDeleteOrg === 'True' : false;
 export const enableMultiADFS = window.org ? window.org.pageOptions.enableMultiADFS === 'True' : false;
 export const enableSSO = window.org ? window.org.pageOptions.enableSSO === 'True' : false;
+export const orgTwoFactorAuthEnabled = window.org ? window.org.pageOptions.twoFactorAuthEnabled : false;
 export const enableSubscription = window.org ? window.org.pageOptions.enableSubscription : false;
 export const enableExternalBillingService = window.org ? window.org.pageOptions.enableExternalBillingService : false;
 
@@ -192,6 +195,7 @@ export const constanceEnabled = window.sysadmin ? window.sysadmin.pageOptions.co
 export const multiTenancy = window.sysadmin ? window.sysadmin.pageOptions.multi_tenancy : '';
 export const multiInstitution = window.sysadmin ? window.sysadmin.pageOptions.multi_institution : '';
 export const sysadminExtraEnabled = window.sysadmin ? window.sysadmin.pageOptions.sysadmin_extra_enabled : '';
+export const sysadminTwoFactorAuthEnabled = window.sysadmin ? window.sysadmin.pageOptions.twoFactorAuthEnabled : false;
 export const enableGuestInvitation = window.sysadmin ? window.sysadmin.pageOptions.enable_guest_invitation : '';
 export const enableTermsAndConditions = window.sysadmin ? window.sysadmin.pageOptions.enable_terms_and_conditions : '';
 export const isDefaultAdmin = window.sysadmin ? window.sysadmin.pageOptions.is_default_admin : '';

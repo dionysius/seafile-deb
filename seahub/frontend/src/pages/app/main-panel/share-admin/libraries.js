@@ -6,15 +6,16 @@ import PropTypes from 'prop-types';
 import { seafileAPI } from '@/api/seafile-api';
 import PermSelect from '@/components/dialog/perm-select';
 import EmptyTip from '@/components/empty-tip';
-import EventBus, { EVENT_BUS_TYPE } from '@/components/event-bus';
 import FixedWidthTable from '@/components/fixed-width-table';
 import Icon from '@/components/icon';
 import MobileItemMenu from '@/components/mobile-item-menu';
 import OpIcon from '@/components/op-icon';
 import SharePermissionEditor from '@/components/select-editor/share-permission-editor';
 import toaster from '@/components/toast';
+import { EVENT_BUS_TYPE } from '@/constants/event-bus-type';
 import SharedRepoInfo from '@/models/shared-repo-info';
 import { gettext, siteRoot, isPro } from '@/utils/constants';
+import EventBus from '@/utils/event-bus';
 import { Utils } from '@/utils/utils';
 
 class Content extends Component {
@@ -57,7 +58,7 @@ class Content extends Component {
         headers={isDesktop ? [
           { isFixed: true, width: 40 },
           { isFixed: false, width: 0.35, children: (<a className="d-flex align-items-center table-sort-op" href="#" onClick={this.sortByName}>{gettext('Name')} {sortByName && sortIcon}</a>) },
-          { isFixed: false, width: 0.3, children: gettext('Share To') },
+          { isFixed: false, width: 0.3, children: gettext('Share with') },
           { isFixed: false, width: 0.25, children: gettext('Permission') },
           { isFixed: false, width: 0.1 },
         ] : [
@@ -264,7 +265,7 @@ class Item extends Component {
               <Link to={repoUrl}>{item.repo_name}</Link>
               <span className="item-meta-info-highlighted">{Utils.sharePerms(share_permission)}</span>
               <br />
-              <span className="item-meta-info">{`${gettext('Share To:')} ${shareTo}`}</span>
+              <span className="item-meta-info">{`${gettext('Share with:')} ${shareTo}`}</span>
             </td>
             <td>
               <MobileItemMenu>

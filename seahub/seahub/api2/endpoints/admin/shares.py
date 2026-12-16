@@ -59,6 +59,9 @@ def check_parameter(func):
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
+        if request.method in ('POST', 'PUT') and repo.is_virtual:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Virtual libraries cannot be shared.')
+
         if not seafile_api.get_dir_id_by_path(repo_id, path):
             error_msg = 'Folder %s not found.' % path
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
@@ -153,7 +156,7 @@ class AdminShares(APIView):
 
     @check_parameter
     def post(self, request, repo, path, share_type):
-        """ Admin share a library to user/group.
+        """ Admin share a library with user/group.
 
         Permission checking:
         1. admin user.
@@ -208,7 +211,7 @@ class AdminShares(APIView):
                 if has_shared_to_user(repo.repo_id, path, email):
                     result['failed'].append({
                         'email': email,
-                        'error_msg': _('This item has been shared to %s.') % email
+                        'error_msg': _('This item has been shared with %s.') % email
                     })
                     continue
 
@@ -265,7 +268,7 @@ class AdminShares(APIView):
                 if has_shared_to_group(repo.repo_id, path, group_id):
                     result['failed'].append({
                         'group_name': group.group_name,
-                        'error_msg': _('This item has been shared to %s.') % group.group_name
+                        'error_msg': _('This item has been shared with %s.') % group.group_name
                         })
                     continue
 

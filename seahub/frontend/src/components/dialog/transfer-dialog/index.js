@@ -194,13 +194,12 @@ class TransferDialog extends React.Component {
                 <Switch
                   checked={reshare}
                   disabled={false}
-                  size="large"
                   textPosition="right"
                   className='transfer-repo-reshare-switch w-100 mt-6 mb-1'
                   onChange={this.toggleReshareStatus}
                   placeholder={gettext('Keep sharing')}
                 />
-                <div className='tip'>{gettext('If the library is shared to another user, the sharing will be kept.')}</div>
+                <div className='tip'>{gettext('If the library is shared with another user, the sharing will be kept.')}</div>
               </TabPane>
               {isPro && canTransferToDept &&
                 <TabPane tabId="transDepart" role="tabpanel" id="transfer-depart-panel">
@@ -221,13 +220,12 @@ class TransferDialog extends React.Component {
                   <Switch
                     checked={reshare}
                     disabled={false}
-                    size="large"
                     textPosition="right"
                     className='transfer-repo-reshare-switch w-100 mt-6 mb-1'
                     onChange={this.toggleReshareStatus}
                     placeholder={gettext('Keep sharing')}
                   />
-                  <div className='tip'>{gettext('If the library is shared to another department, the sharing will be kept.')}</div>
+                  <div className='tip'>{gettext('If the library is shared with another department, the sharing will be kept.')}</div>
                 </TabPane>
               }
             </>

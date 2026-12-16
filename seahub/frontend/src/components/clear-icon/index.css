@@ -1,0 +1,20 @@
+.sf-clear-icon {
+  height: 20px;
+  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--bs-icon-color);
+  pointer-events: all;
+}
+
+.sf-clear-icon:hover {
+  background-color: var(--bs-icon-btn-hover-bg-color);
+  border-radius: 4px;
+}
+
+.sf-clear-icon .seafile-multicolor-icon {
+  height: 12px;
+  width: 12px;
+}

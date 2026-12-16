@@ -31,7 +31,8 @@ from seahub.utils import is_valid_dirent_name, is_org_context, \
         is_pro_version, normalize_dir_path, is_valid_username, \
         send_perm_audit_msg, is_valid_org_id, transfer_repo
 from seahub.utils.repo import (
-    get_library_storages, get_repo_owner, get_available_repo_perms
+    get_library_storages, get_repo_owner, get_available_repo_perms,
+    check_repo_name_conflict
 )
 from seahub.utils.timeutils import timestamp_to_isoformat_timestr
 from seahub.utils.rpc import SeafileAPI
@@ -135,6 +136,10 @@ class GroupOwnedLibraries(APIView):
         if group_quota <= 0 and group_quota != -2:
             error_msg = 'No group quota.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+
+        if check_repo_name_conflict(request, repo_name, group_id):
+            error_msg = _('Library name already exists.')
+            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
 
         # create group owned repo
         group_id = int(group_id)
@@ -922,6 +927,9 @@ class GroupOwnedLibraryUserShare(APIView):
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
+        if repo.is_virtual:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Virtual libraries cannot be shared.')
+
         repo_owner = get_repo_owner(request, repo_id)
         group_id = get_group_id_by_repo_owner(repo_owner)
         if not ccnet_api.get_group(group_id):
@@ -966,7 +974,7 @@ class GroupOwnedLibraryUserShare(APIView):
             if self.has_shared_to_user(request, repo_id, path, to_user):
                 result['failed'].append({
                     'email': to_user,
-                    'error_msg': _('This item has been shared to %s.') % to_user
+                    'error_msg': _('This item has been shared with %s.') % to_user
                     })
                 continue
 
@@ -1044,6 +1052,9 @@ class GroupOwnedLibraryUserShare(APIView):
         if not repo:
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
+
+        if repo.is_virtual:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Virtual libraries cannot be shared.')
 
         repo_owner = get_repo_owner(request, repo_id)
         group_id = get_group_id_by_repo_owner(repo_owner)
@@ -1203,6 +1214,9 @@ class GroupOwnedLibraryGroupShare(APIView):
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
+        if repo.is_virtual:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Virtual libraries cannot be shared.')
+
         repo_owner = get_repo_owner(request, repo_id)
         group_id = get_group_id_by_repo_owner(repo_owner)
         if not ccnet_api.get_group(group_id):
@@ -1244,7 +1258,7 @@ class GroupOwnedLibraryGroupShare(APIView):
             if self.has_shared_to_group(request, repo_id, path, gid):
                 result['failed'].append({
                     'group_name': group.group_name,
-                    'error_msg': _('This item has been shared to %s.') % group.group_name
+                    'error_msg': _('This item has been shared with %s.') % group.group_name
                     })
                 continue
 
@@ -1300,6 +1314,9 @@ class GroupOwnedLibraryGroupShare(APIView):
         if not repo:
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
+
+        if repo.is_virtual:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Virtual libraries cannot be shared.')
 
         repo_owner = get_repo_owner(request, repo_id)
         group_id = get_group_id_by_repo_owner(repo_owner)
@@ -1385,7 +1402,7 @@ class GroupOwnedLibraryUserShareInLibrary(APIView):
 
     @add_org_context
     def delete(self, request, repo_id, org_id, format=None):
-        """ User delete a repo shared to him/her.
+        """ User delete a repo shared with him/her.
         """
         repo = seafile_api.get_repo(repo_id)
         if not repo:
@@ -1451,9 +1468,8 @@ class GroupOwnedLibraryTransferView(APIView):
             error_msg = f'Library {repo_id} not found'
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
-        if not seafile_api.get_group_shared_repo_by_path(repo_id, None,
-                                                         group_id,
-                                                         org_id is not None):
+        repo_owner = get_repo_owner(request, repo_id)
+        if repo_owner != f'{current_group_id}@seafile_group':
             error_msg = f'Library {repo_id} not belongs to group {group_id}'
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
@@ -1499,7 +1515,6 @@ class GroupOwnedLibraryTransferView(APIView):
 
         # preparation before transfer repo
         pub_repos = []
-        repo_owner = get_repo_owner(request, repo_id)
         if org_id:
             # get all org pub repos
             pub_repos = seafile_api.list_org_inner_pub_repos_by_owner(

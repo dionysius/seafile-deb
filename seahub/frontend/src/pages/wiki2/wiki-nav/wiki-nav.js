@@ -166,13 +166,17 @@ class WikiNav extends Component {
     let id_page_map = {};
     pages.forEach(page => id_page_map[page.id] = page);
     const isDesktop = Utils.isDesktop();
+    const importDocxLabel = gettext('Import page from docx');
+    const importMdLabel = gettext('Import page from Markdown');
+    const importSdocLabel = gettext('Import page from sdoczip');
     const pageOperationItems = [{
       key: 'import-page',
       label: gettext('Import page'),
       icon_dom: <Icon symbol="import-sdoc" aria-hidden="true" />,
       children: [
-        { key: 'import-docx', label: gettext('Import page from docx'), onClick: () => this.handleImportPage('.docx') },
-        { key: 'import-md', label: gettext('Import page from Markdown'), onClick: () => this.handleImportPage('.md') },
+        { key: 'import-docx', label: importDocxLabel, onClick: () => this.handleImportPage('.docx') },
+        { key: 'import-md', label: importMdLabel, onClick: () => this.handleImportPage('.md') },
+        { key: 'import-sdoc', label: importSdocLabel, onClick: () => this.handleImportPage('.sdoczip') },
       ],
     }];
     return (
@@ -212,7 +216,7 @@ class WikiNav extends Component {
           return this.renderPage(item, index, canDeletePage, id_page_map);
         })}
         {wikiPermission === 'rw' &&
-          <>
+          <div className="d-none d-md-block">
             <div className="wiki-nav-group-header px-2">
               <h2 className="h6 font-weight-normal m-0">{gettext('Other')}</h2>
             </div>
@@ -220,7 +224,7 @@ class WikiNav extends Component {
               <span className="d-flex align-items-center mr-2"><Icon symbol="trash" /></span>
               <span className="other-op-label">{gettext('Trash')}</span>
             </div>
-          </>
+          </div>
         }
       </div>
     );

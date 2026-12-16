@@ -53,7 +53,7 @@ post_files_and_gen_commit (GList *filenames,
                           const char *canon_path,
                           GList *id_list,
                           GList *size_list,
-                          gint64 mtime,
+                          const gint64 *mtimes,
                           char *last_gc_id,
                           GError **error);
 
@@ -268,26 +268,6 @@ do_post_file (SeafRepo *repo,
               SeafDirent *dent)
 {
     return do_post_file_replace(repo, root_id, parent_dir, 0, dent);
-}
-
-static char *
-get_canonical_path (const char *path)
-{
-    char *ret = g_strdup (path);
-    char *p;
-
-    for (p = ret; *p != 0; ++p) {
-        if (*p == '\\')
-            *p = '/';
-    }
-
-    /* Remove trailing slashes from dir path. */
-    int len = strlen(ret);
-    int i = len - 1;
-    while (i >= 0 && ret[i] == '/')
-        ret[i--] = 0;
-
-    return ret;
 }
 
 /* Return TRUE if @filename already existing in @parent_dir. If exists, and
@@ -745,10 +725,12 @@ retry:
         usleep (g_random_int_range(0, 30) * 100 * 1000);
 
         g_free (root_id);
+        root_id = NULL;
         g_clear_error (error);
 
         seaf_repo_unref (repo);
         seaf_commit_unref(head_commit);
+        head_commit = NULL;
 
         GET_REPO_OR_FAIL(repo, repo_id);
         GET_COMMIT_OR_FAIL(head_commit, repo->id, repo->version, repo->head->commit_id);
@@ -922,17 +904,18 @@ do_post_multi_files (SeafRepo *repo,
                      GList *size_list,
                      const char *user,
                      int replace_existed,
-                     gint64 mtime,
+                     const gint64 *mtimes,
                      GList **name_list)
 {
     SeafDirent *dent;
     GList *dents = NULL;
     GList *ptr1, *ptr2, *ptr3;
     char *ret;
+    int i = 0;
 
     for (ptr1 = filenames, ptr2 = id_list, ptr3 = size_list;
          ptr1 && ptr2 && ptr3;
-         ptr1 = ptr1->next, ptr2 = ptr2->next, ptr3 = ptr3->next) {
+         ptr1 = ptr1->next, ptr2 = ptr2->next, ptr3 = ptr3->next, ++i) {
 
         char *name = ptr1->data;
         char *id = ptr2->data;
@@ -944,8 +927,8 @@ do_post_multi_files (SeafRepo *repo,
         dent->id[40] = '\0';
         dent->size = *size;
         dent->mode = STD_FILE_MODE;
-        if (mtime > 0) {
-            dent->mtime = mtime;
+        if (mtimes && mtimes[i] > 0) {
+            dent->mtime = mtimes[i];
         } else {
             dent->mtime = (gint64)time(NULL);
         }
@@ -1092,7 +1075,7 @@ seaf_repo_manager_post_multi_files (SeafRepoManager *mgr,
                                     const char *paths_json,
                                     const char *user,
                                     int replace_existed,
-                                    gint64 mtime,
+                                    const gint64 *mtimes,
                                     char **ret_json,
                                     char **task_id,
                                     GError **error)
@@ -1195,7 +1178,7 @@ seaf_repo_manager_post_multi_files (SeafRepoManager *mgr,
                                          canon_path,
                                          id_list,
                                          size_list,
-                                         mtime,
+                                         mtimes,
                                          gc_id,
                                          error);
     } else {
@@ -1208,6 +1191,7 @@ seaf_repo_manager_post_multi_files (SeafRepoManager *mgr,
                                             ret_json == NULL ? FALSE : TRUE,
                                             canon_path,
                                             crypt,
+                                            mtimes,
                                             task_id);
     }
 
@@ -1236,7 +1220,7 @@ post_files_and_gen_commit (GList *filenames,
                            const char *canon_path,
                            GList *id_list,
                            GList *size_list,
-                           gint64 mtime,
+                           const gint64 *mtimes,
                            char *last_gc_id,
                            GError **error)
 {
@@ -1260,7 +1244,7 @@ retry:
     /* Add the files to parent dir and commit. */
     root_id = do_post_multi_files (repo, head_commit->root_id, canon_path,
                                    filenames, id_list, size_list, user,
-                                   replace_existed, mtime, &name_list);
+                                   replace_existed, mtimes, &name_list);
     if (!root_id) {
         seaf_warning ("[post multi-file] Failed to post files to %s in repo %s.\n",
                       canon_path, repo->id);
@@ -1290,10 +1274,14 @@ retry:
         usleep (g_random_int_range(0, 30) * 100 * 1000);
 
         g_free (root_id);
+        root_id = NULL;
+        string_list_free (name_list);
+        name_list = NULL;
         g_clear_error (error);
 
         seaf_repo_unref (repo);
         seaf_commit_unref(head_commit);
+        head_commit = NULL;
 
         GET_REPO_OR_FAIL(repo, repo_id);
         GET_COMMIT_OR_FAIL(head_commit, repo->id, repo->version, repo->head->commit_id);
@@ -2446,17 +2434,16 @@ copy_recursive (SeafRepo *src_repo, SeafRepo *dst_repo,
 }
 
 static GHashTable *
-get_sub_dirents_hash_map(SeafRepo *repo, const char *parent_dir)
+get_sub_dirents_hash_map(SeafRepo *repo, const char *parent_dir, GError **error)
 {
-    GError *error;
     GList *p;
     SeafDir *dir = seaf_fs_manager_get_seafdir_by_path (seaf->fs_mgr, repo->store_id,
-                                               repo->version, repo->root_id, parent_dir, &error);
+                                               repo->version, repo->root_id, parent_dir, error);
     if (!dir) {
-        if (error) {
+        if (error && *error &&
+            g_error_matches (*error, SEAFILE_DOMAIN, SEAF_ERR_PATH_NO_EXIST)) {
             seaf_warning ("Failed to get dir %s repo %.8s: %s.\n",
-                          parent_dir, repo->store_id, error->message);
-            g_clear_error(&error);
+                          parent_dir, repo->store_id, (*error)->message);
         } else {
             seaf_warning ("dir %s doesn't exist in repo %.8s.\n",
                           parent_dir, repo->store_id);
@@ -2589,8 +2576,11 @@ cross_repo_copy (const char *src_repo_id,
     src_dents = g_new0 (SeafDirent *, file_num);
     dst_dents = g_new0 (SeafDirent *, file_num);
 
-    dirent_hash = get_sub_dirents_hash_map (src_repo, src_path);
+    GError *error = NULL;
+    dirent_hash = get_sub_dirents_hash_map (src_repo, src_path, &error);
     if (!dirent_hash) {
+        if (error)
+            g_clear_error (&error);
         err_str = COPY_ERR_INTERNAL;
         ret = -1;
         goto out;
@@ -3025,7 +3015,7 @@ seaf_repo_manager_copy_multiple_files (SeafRepoManager *mgr,
         src_dents = g_new0 (SeafDirent *, file_num);
         file_sizes = g_new0 (gint64, file_num);
 
-        dirent_hash = get_sub_dirents_hash_map (src_repo, src_path);
+        dirent_hash = get_sub_dirents_hash_map (src_repo, src_path, error);
         if (!dirent_hash) {
             ret = -1;
             goto out;
@@ -3042,6 +3032,8 @@ seaf_repo_manager_copy_multiple_files (SeafRepoManager *mgr,
             if (!src_dents[i]) {
                 ret = -1;
                 seaf_warning ("[copy files] File %s not Found.\n", name);
+                g_set_error (error, SEAFILE_DOMAIN, SEAF_ERR_BAD_ARGS,
+                             "File %s does not exist", name);
                 goto out;
             }
             file_sizes[i] = (src_dents[i]->version > 0) ? src_dents[i]->size : -1;
@@ -3072,9 +3064,9 @@ seaf_repo_manager_copy_multiple_files (SeafRepoManager *mgr,
                                    FALSE,
                                    NULL,
                                    error) < 0) {
-            if (!error)
+            if (error && !*error)
                 g_set_error (error, SEAFILE_DOMAIN, SEAF_ERR_GENERAL,
-                             "failed to put dirents");
+                             "Failed to put dirents");
             ret = -1;
             goto out;
         }
@@ -3115,9 +3107,9 @@ seaf_repo_manager_copy_multiple_files (SeafRepoManager *mgr,
                                  dst_filenames,
                                  0,
                                  user,
-                                 NULL) < 0) { 
+                                 NULL) < 0) {
                 g_set_error (error, SEAFILE_DOMAIN, SEAF_ERR_GENERAL,
-                             "Failed to move");
+                             "Failed to copy");
                 ret = -1;
                 goto out; 
             }
@@ -3307,8 +3299,11 @@ cross_repo_move (const char *src_repo_id,
     src_dents = g_new0 (SeafDirent *, file_num);
     dst_dents = g_new0 (SeafDirent *, file_num);
 
-    dirent_hash = get_sub_dirents_hash_map (src_repo, src_path);
+    GError *error = NULL;
+    dirent_hash = get_sub_dirents_hash_map (src_repo, src_path, &error);
     if (!dirent_hash) {
+        if (error)
+            g_clear_error (&error);
         err_str = COPY_ERR_INTERNAL;
         ret = -1;
         goto out;
@@ -3563,7 +3558,7 @@ seaf_repo_manager_move_multiple_files (SeafRepoManager *mgr,
         src_dents = g_new0 (SeafDirent *, file_num);
         file_sizes = g_new0 (gint64, file_num);
 
-        dirent_hash = get_sub_dirents_hash_map (src_repo, src_path);
+        dirent_hash = get_sub_dirents_hash_map (src_repo, src_path, error);
         if (!dirent_hash) {
             ret = -1;
             goto out;
@@ -3580,6 +3575,8 @@ seaf_repo_manager_move_multiple_files (SeafRepoManager *mgr,
             if (!src_dents[i]) {
                 ret = -1;
                 seaf_warning ("[move files] File %s not Found.\n", name);
+                g_set_error (error, SEAFILE_DOMAIN, SEAF_ERR_BAD_ARGS,
+                             "File %s does not exist", name);
                 goto out;
             }
             file_sizes[i] = (src_dents[i]->version > 0) ? src_dents[i]->size : -1;
@@ -3608,6 +3605,9 @@ seaf_repo_manager_move_multiple_files (SeafRepoManager *mgr,
                                      src_canon_path, src_dents,
                                      dst_canon_path, dst_dents,
                                      file_num, replace, user, error) < 0) {
+                if (error && !*error)
+                    g_set_error (error, SEAFILE_DOMAIN, SEAF_ERR_GENERAL,
+                                 "Failed to move files within the same repo");
                 ret = -1;
                 goto out;
             }
@@ -3621,7 +3621,10 @@ seaf_repo_manager_move_multiple_files (SeafRepoManager *mgr,
                                        user,
                                        FALSE,
                                        NULL,
-                                       NULL) < 0) {
+                                       error) < 0) {
+                if (error && !*error)
+                    g_set_error (error, SEAFILE_DOMAIN, SEAF_ERR_GENERAL,
+                                 "Failed to put dirents");
                 ret = -1;
                 goto out;
             }
@@ -3629,6 +3632,9 @@ seaf_repo_manager_move_multiple_files (SeafRepoManager *mgr,
 
             if (seaf_repo_manager_del_file (mgr, src_repo->id, src_path,
                                             src_filenames, user, error) < 0) {
+                if (error && !*error)
+                    g_set_error (error, SEAFILE_DOMAIN, SEAF_ERR_GENERAL,
+                                 "Failed to delete file");
                 ret = -1;
                 goto out;
             }
@@ -3739,7 +3745,7 @@ seaf_repo_manager_mkdir_with_parents (SeafRepoManager *mgr,
     int ret = 0; 
     char *gc_id = NULL;
 
-    if (new_dir_path[0] == '/' || new_dir_path[0] == '\\') {
+    if (new_dir_path[0] == '/') {
         seaf_warning ("[mkdir with parent] Invalid relative path %s.\n", new_dir_path);
         g_set_error (error, SEAFILE_DOMAIN, SEAF_ERR_BAD_ARGS,
                      "Invalid relative path");
@@ -6958,4 +6964,3 @@ seaf_repo_diff (SeafRepo *repo, const char *old, const char *new, int fold_dir_r
 
     return diff_entries;
 }
-

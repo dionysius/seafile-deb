@@ -7,6 +7,8 @@ import posixpath
 import datetime
 import uuid
 import re
+import shutil
+import tempfile
 from copy import deepcopy
 from constance import config
 from urllib.parse import quote
@@ -16,36 +18,32 @@ from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from seahub.repo_metadata.utils import FAKE_METADATA
 from seaserv import seafile_api, check_quota
 from pysearpc import SearpcError
 from django.utils.translation import gettext as _
 from django.http import HttpResponse, HttpResponseRedirect
 from django.urls import reverse
 
-from seahub.api2.authentication import TokenAuthentication, SdocJWTTokenAuthentication
-from seahub.api2.endpoints.utils import sdoc_export_to_md
+from seahub.api2.authentication import TokenAuthentication
+from seahub.api2.endpoints.utils import sdoc_export_to_md, convert_file_token
 from seahub.api2.throttling import UserRateThrottle
 from seahub.api2.utils import api_error, is_wiki_repo, to_python_boolean
 from seahub.utils.db_api import SeafileDB
 from seahub.wiki2.models import Wiki2 as Wiki
 from seahub.wiki.models import Wiki as OldWiki
-from seahub.wiki2.models import WikiPageTrash, Wiki2Publish, WikiFileViews, Wiki2Settings
-from seahub.repo_metadata.models import RepoMetadata
-from seahub.repo_metadata.metadata_server_api import list_metadata_view_records, list_repo_file_view_records
+from seahub.wiki2.models import WikiPageTrash, Wiki2Publish, Wiki2Settings
 from seahub.wiki2.utils import get_wiki_config, WIKI_PAGES_DIR, is_group_wiki, \
     check_wiki_admin_permission, check_wiki_permission, get_all_wiki_ids, get_and_gen_page_nav_by_id, \
     get_current_level_page_ids, save_wiki_config, gen_unique_id, gen_new_page_nav_by_id, pop_nav, \
     delete_page, move_nav, revert_nav, get_sub_ids_by_page_id, get_parent_id_stack, add_convert_wiki_task, \
-    import_confluence_to_wiki, import_wiki_page
+    import_confluence_to_wiki, import_wiki_page, import_sdoc_wiki_page, InvalidSdocImportError, WikiPageNotFoundError
 
 from seahub.utils import is_org_context, get_user_repos, is_pro_version, is_valid_dirent_name, \
-    get_no_duplicate_obj_name, HAS_FILE_SEARCH, HAS_FILE_SEASEARCH, gen_file_get_url, get_service_url, normalize_dir_path, normalize_file_path
+    get_no_duplicate_obj_name, HAS_FILE_SEARCH, HAS_FILE_SEASEARCH, gen_file_get_url, get_service_url, normalize_file_path
 if HAS_FILE_SEARCH or HAS_FILE_SEASEARCH:
     from seahub.search.utils import search_wikis, ai_search_wikis, SEARCH_REPOS_LIMIT
 
 from seahub.views import check_folder_permission
-from seahub.api2.endpoints.dir import get_dir_file_info_list
 from seahub.base.templatetags.seahub_tags import email2nickname
 from seahub.utils.file_op import check_file_lock
 from seahub.utils.repo import get_repo_owner, is_valid_repo_id_format, is_group_repo_staff, is_repo_owner
@@ -483,7 +481,7 @@ class Wiki2ConfigView(APIView):
         wiki.owner = repo_owner
 
         wiki_perm = check_wiki_permission(wiki, request.user.username)
-        if wiki_perm == 'r':
+        if wiki_perm != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -605,7 +603,7 @@ class Wiki2PagesView(APIView):
         wiki.owner = repo_owner
 
         wiki_perm = check_wiki_permission(wiki, request.user.username)
-        if wiki_perm == 'r':
+        if wiki_perm != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -703,7 +701,7 @@ class Wiki2PagesView(APIView):
         wiki.owner = repo_owner
 
         username = request.user.username
-        if not check_wiki_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -812,6 +810,11 @@ class Wiki2PageView(APIView):
             logger.error(e)
             latest_contributor, last_modified = None, 0
 
+        uuid_map = FileUUIDMap.objects.get_fileuuidmap_by_path(
+            repo_id, os.path.dirname(normalize_file_path(path)), filename, is_dir=False)
+        if not uuid_map or str(uuid_map.uuid) != doc_uuid:
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
         assets_url = '/api/v2.1/seadoc/download-image/' + doc_uuid
         seadoc_access_token = gen_seadoc_access_token(doc_uuid, filename, request.user.username, permission=permission, default_title='')
 
@@ -834,7 +837,7 @@ class Wiki2PageView(APIView):
         wiki.owner = repo_owner
 
         username = request.user.username
-        if not check_wiki_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -920,7 +923,7 @@ class Wiki2PageView(APIView):
         wiki.owner = repo_owner
 
         username = request.user.username
-        if not check_wiki_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -1005,7 +1008,7 @@ class Wiki2PageConfigView(APIView):
         wiki.owner = repo_owner
 
         username = request.user.username
-        if not check_wiki_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -1093,6 +1096,11 @@ class Wiki2PublishPageView(APIView):
             logger.error(e)
             latest_contributor, last_modified = None, 0
 
+        uuid_map = FileUUIDMap.objects.get_fileuuidmap_by_path(
+            repo_id, os.path.dirname(normalize_file_path(path)), filename, is_dir=False)
+        if not uuid_map or str(uuid_map.uuid) != doc_uuid:
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
         assets_url = '/api/v2.1/seadoc/download-image/' + doc_uuid
         seadoc_access_token = gen_seadoc_access_token(doc_uuid, filename, request.user.username, permission='r',
                                                       default_title='')
@@ -1127,7 +1135,7 @@ class Wiki2DuplicatePageView(APIView):
         wiki.owner = repo_owner
 
         username = request.user.username
-        if not check_wiki_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -1539,6 +1547,7 @@ class Wiki2PublishView(APIView):
 
 
 class WikiSearch(APIView):
+    authentication_classes = (TokenAuthentication, SessionAuthentication)
     throttle_classes = (UserRateThrottle, )
 
     def post(self, request):
@@ -1561,8 +1570,14 @@ class WikiSearch(APIView):
             error_msg = 'search_wiki invalid.'
             return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
 
+        wiki = Wiki.objects.get(wiki_id=search_wiki)
+        if not wiki:
+            error_msg = "Wiki not found."
+            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
+
         wiki_publish = Wiki2Publish.objects.filter(repo_id=search_wiki).first()
-        if not wiki_publish and not request.user.is_authenticated:
+        if not wiki_publish and (not request.user.is_authenticated or
+                                 not check_wiki_permission(wiki, request.user.username)):
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -1846,15 +1861,17 @@ class WikiPageExport(APIView):
         try:
             file_id = seafile_api.get_file_id_by_path(repo_id, page_path)
             filename = os.path.basename(page_path)
-            download_token = seafile_api.get_fileserver_access_token(repo_id, file_id, 'download', username)
-            download_url = gen_file_get_url(download_token, filename)
+            file_token = convert_file_token(repo_id, file_id, filename, username, doc_uuid)
         except Exception as e:
             logger.error(e)
             return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
 
         response = HttpResponse(content_type='application/octet-stream')
         if export_type == 'markdown':
-            resp_with_md_file = sdoc_export_to_md(page_path, doc_uuid, download_url, 'sdoc', 'md')
+            resp_with_md_file = sdoc_export_to_md(page_path, doc_uuid, file_token, 'sdoc', 'md')
+            if not resp_with_md_file.ok:
+                logger.error(resp_with_md_file.text)
+                return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
             new_filename = f'{page_name}.md'
             encoded_filename = quote(new_filename)
             response.write(resp_with_md_file.content)
@@ -1907,6 +1924,11 @@ class ImportConfluenceView(APIView):
             wiki_name = filename[:-len('.html.zip')]
             space_key = wiki_name
 
+        if not space_key.strip() or space_key in ('.', '..') or any(c in space_key for c in '/\\\x00'):
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Invalid Confluence space key')
+        if any(c in filename for c in '/\\\x00'):
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Invalid Confluence file name')
+
         # create wiki
         try:
             repo_id = self._create_wiki(group_id, wiki_name, org_id, username)
@@ -1920,20 +1942,21 @@ class ImportConfluenceView(APIView):
         wiki = Wiki.objects.get(wiki_id=repo_id)
         if not wiki:
             return api_error(status.HTTP_404_NOT_FOUND, 'Wiki not found')
-        extract_dir = '/tmp/wiki'
-        space_dir = os.path.join(extract_dir, space_key)
-        if not os.path.exists(space_dir):
-            os.makedirs(space_dir)
+        work_dir = None
         try:
-            tmp_zip_file = os.path.join(space_dir, filename)
+            work_dir = tempfile.mkdtemp(prefix='wiki-import-', dir='/tmp')
+            tmp_zip_file = os.path.join(work_dir, filename)
             with open(tmp_zip_file, 'wb') as f:
                 for chunk in file.chunks():
                     f.write(chunk)
         except Exception as e:
+            if work_dir is not None:
+                shutil.rmtree(work_dir, ignore_errors=True)
             logger.error(e)
             msg = 'Internal Server Error'
             return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, msg)
 
+        # The asynchronous import worker owns the directory once the upload is staged.
         task_id = import_confluence_to_wiki({
             'repo_id': repo_id,
             'space_key': space_key,
@@ -1985,6 +2008,42 @@ class ImportConfluenceView(APIView):
         return repo_id
 
 
+class Wiki2ImportSdocPageView(APIView):
+    authentication_classes = (TokenAuthentication, SessionAuthentication)
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (UserRateThrottle,)
+
+    def post(self, request, wiki_id):
+        from_page_id = request.data.get('from_page_id', None)
+        file = request.FILES.get('file')
+        if not file or os.path.splitext(file.name)[1].lower() != '.sdoczip':
+            return api_error(status.HTTP_400_BAD_REQUEST, 'file invalid.')
+
+        wiki = Wiki.objects.get(wiki_id=wiki_id)
+        if not wiki:
+            return api_error(status.HTTP_404_NOT_FOUND, 'Wiki not found.')
+
+        wiki.owner = get_repo_owner(request, wiki_id)
+        username = request.user.username
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        if check_quota(wiki.repo_id) < 0:
+            return api_error(443, _("Out of quota."))
+
+        try:
+            page_info = import_sdoc_wiki_page(wiki, username, file, from_page_id)
+        except InvalidSdocImportError as e:
+            return api_error(status.HTTP_400_BAD_REQUEST, str(e))
+        except WikiPageNotFoundError as e:
+            return api_error(status.HTTP_404_NOT_FOUND, str(e))
+        except Exception as e:
+            logger.error(e)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
+
+        return Response(dict(page_info, is_finished=True))
+
+
 class Wiki2ImportPageView(APIView):
     authentication_classes = (TokenAuthentication, SessionAuthentication)
     permission_classes = (IsAuthenticated,)
@@ -2011,7 +2070,7 @@ class Wiki2ImportPageView(APIView):
 
         wiki.owner = get_repo_owner(request, wiki_id)
         username = request.user.username
-        if not check_wiki_admin_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -2068,630 +2127,3 @@ class Wiki2ImportPageView(APIView):
             'docUuid': sdoc_uuid_str,
             'task_id': task_id
         })
-
-
-class Wiki2SettingsView(APIView):
-    authentication_classes = (TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, )
-    throttle_classes = (UserRateThrottle, )
-
-    def get(self, request, wiki_id):
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            error_msg = "Wiki not found."
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        permission = check_wiki_permission(wiki, username)
-        if not permission:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        try:
-            wiki_settings = Wiki2Settings.objects.filter(wiki_id=wiki_id).first()
-            if not wiki_settings:
-                Wiki2Settings.objects.create(wiki_id=wiki_id, enable_link_repos=True, linked_repos=[])
-                return Response({
-                    'enable_link_repos': True,
-                    'linked_repos': []
-                })
-        except Exception as e:
-            logger.error(f'Error getting wiki settings: {e}')
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
-        return Response(wiki_settings.to_dict())
-
-    def put(self, request, wiki_id):
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            return api_error(status.HTTP_404_NOT_FOUND, 'Wiki not found.')
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        permission = check_wiki_permission(wiki, username)
-        if permission != 'rw':
-            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
-
-        enable_link_repos = request.data.get('enable_link_repos', 'false')
-        if enable_link_repos not in ('true', 'false'):
-            error_msg = 'enable_link_repos invalid.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-        enable_link_repos = to_python_boolean(enable_link_repos)
-
-        try:
-            wiki_settings, created = Wiki2Settings.objects.get_or_create(
-                wiki_id=wiki_id,
-                defaults={'enable_link_repos': True, 'linked_repos': '[]'}
-            )
-            wiki_settings.enable_link_repos = enable_link_repos
-            wiki_settings.save()
-        except Exception as e:
-            logger.error(e)
-            error_msg = 'Internal Server Error'
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
-
-        return Response(wiki_settings.to_dict())
-
-
-class Wiki2LinkedReposView(APIView):
-    authentication_classes = (TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, )
-    throttle_classes = (UserRateThrottle, )
-
-    def post(self, request, wiki_id):
-        repo_id = request.data.get('repo_id')
-        if not repo_id:
-            error_msg = 'repo_id is required.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-        if repo_id == wiki_id:
-            error_msg = 'Wiki can not be linked to itself.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            return api_error(status.HTTP_404_NOT_FOUND, 'Wiki not found.')
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        repo_admin = is_repo_admin(username, repo_id)
-        if not repo_admin:
-            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
-
-        wiki_settings, created = Wiki2Settings.objects.get_or_create(
-            wiki_id=wiki_id,
-            defaults={'enable_link_repos': True, 'linked_repos': '[]'}
-        )
-        if not wiki_settings.enable_link_repos:
-            error_msg = f'The wiki link repos is disabled for wiki {wiki_id}.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        repo = seafile_api.get_repo(repo_id)
-        if not repo:
-            error_msg = f'Library {repo_id} not found.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        if repo.repo_type == 'wiki':
-            error_msg = f'The wiki {repo_id} is not linked to wiki {wiki_id}.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        permission = check_folder_permission(request, repo_id, '/')
-        if permission != 'rw':
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        linked_repos = wiki_settings.linked_repos
-        if repo_id in linked_repos:
-            error_msg = f'The wiki {repo_id} is already linked to wiki {wiki_id}.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        try:
-            wiki_settings.add_linked_repo(repo_id)
-            wiki_settings.save()
-        except Exception as e:
-            logger.error(f'Error adding linked repo: {e}')
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
-
-        return Response({"success": True})
-
-
-    def delete(self, request, wiki_id):
-        repo_id = request.data.get('repo_id')
-        if not repo_id:
-            return api_error(status.HTTP_400_BAD_REQUEST, 'repo_id is required.')
-
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            return api_error(status.HTTP_404_NOT_FOUND, 'Wiki not found.')
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        wiki_permission = check_wiki_permission(wiki, username)
-        if wiki_permission != 'rw':
-            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
-
-        wiki_settings = Wiki2Settings.objects.filter(wiki_id=wiki_id).first()
-        if not wiki_settings or not wiki_settings.enable_link_repos:
-            error_msg = f'The wiki link repos is disabled for wiki {wiki_id}.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        try:
-            wiki_settings.remove_linked_repo(repo_id)
-            wiki_settings.save()
-            WikiFileViews.objects.filter(wiki_id=wiki_id, linked_repo_id=repo_id).delete()
-        except Exception as e:
-            logger.error(f'Error removing linked repo: {e}')
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
-
-        return Response({"success": True})
-
-
-class Wiki2FileViews(APIView):
-    '''
-    access all the records of wiki_file_views db
-    '''
-    authentication_classes = (SdocJWTTokenAuthentication, TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, )
-    throttle_classes = (UserRateThrottle, )
-
-    def get(self, request, wiki_id):
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            error_msg = "Wiki not found."
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        permission = check_wiki_permission(wiki, username)
-        if not permission:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        try:
-            file_views = WikiFileViews.objects.filter(wiki_id=wiki_id)
-        except Exception as e:
-            logger.exception(e)
-            error_msg = 'Internal Server Error'
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
-
-        file_views = [file_view.to_dict() for file_view in file_views]
-        return Response({'file_views': file_views})
-
-    def post(self, request, wiki_id):
-        file_view_name = request.data.get('name')
-        if not file_view_name:
-            error_msg = 'file_view_name is invalid.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        linked_repo_id = request.data.get('linked_repo_id', None)
-        if not linked_repo_id:
-            error_msg = 'linked_repo_id is invalid.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        view_type = request.data.get('type', 'table')
-
-        wiki_settings = Wiki2Settings.objects.filter(wiki_id=wiki_id).first()
-        if not wiki_settings or not wiki_settings.enable_link_repos:
-            error_msg = f'The wiki link repos is disabled for wiki {wiki_id}.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        wiki_linked_repos = wiki_settings.get_linked_repos()
-        if linked_repo_id not in wiki_linked_repos:
-            error_msg = f'The repo {linked_repo_id} is not linked to wiki {wiki_id}.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        try:
-            file_view = WikiFileViews.objects.create_file_view(wiki_id, file_view_name, linked_repo_id, view_type)
-        except Exception as e:
-            logger.exception(e)
-            error_msg = 'Internal Server Error'
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
-
-        return Response(file_view.to_dict())
-
-class Wiki2FileView(APIView):
-    '''
-    access all the records of wiki_file_views db
-    '''
-    authentication_classes = (SdocJWTTokenAuthentication, TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, )
-    throttle_classes = (UserRateThrottle, )
-
-    def get(self, request, wiki_id, file_view_id):
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            error_msg = "Wiki not found."
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        permission = check_wiki_permission(wiki, username)
-        if not permission:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        file_view = WikiFileViews.objects.filter(wiki_id=wiki_id, pk=file_view_id).first()
-        if not file_view:
-            error_msg = 'File view not found.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        return Response({'file_view': file_view.to_dict()})
-
-    def put(self, request, wiki_id, file_view_id):
-
-        name = request.data.get('name')
-        linked_repo_id = request.data.get('linked_repo_id', None)
-        view_data = request.data.get('view_data', None)
-
-        if not (name or linked_repo_id or view_data):
-            error_msg = 'name or linked_repo_id or view_data is invalid.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            error_msg = "Wiki not found."
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        permission = check_wiki_permission(wiki, username)
-        if not permission:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        wiki_settings = Wiki2Settings.objects.filter(wiki_id=wiki_id).first()
-        if not wiki_settings or not wiki_settings.enable_link_repos:
-            error_msg = f'The wiki link repos is disabled for wiki {wiki_id}.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        wiki_linked_repos = wiki_settings.get_linked_repos()
-
-        try:
-            file_view = WikiFileViews.objects.filter(wiki_id=wiki_id, pk=file_view_id).first()
-        except Exception as e:
-            logger.exception(e)
-            error_msg = 'Internal Server Error'
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
-
-        if not file_view:
-            error_msg = 'File view not found.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        if name:
-            if WikiFileViews.objects.filter(wiki_id=wiki_id, name=name).exclude(pk=file_view_id).exists():
-                error_msg = 'File view name %s already exists.' % name
-                return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-            file_view.name = name
-            file_view.save()
-
-        if linked_repo_id and file_view.linked_repo_id != linked_repo_id:
-            if linked_repo_id not in wiki_linked_repos:
-                error_msg = f'The repo {linked_repo_id} is not linked to wiki {wiki_id}.'
-                return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-            file_view.linked_repo_id = linked_repo_id
-            file_view = file_view.refresh_views()
-            file_view.save()
-
-
-        if view_data:
-            file_view = WikiFileViews.objects.update_view(file_view_id, view_data)
-
-
-        return Response(file_view.to_dict())
-
-    def delete(self, request, wiki_id, file_view_id):
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            error_msg = "Wiki not found."
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        permission = check_wiki_permission(wiki, username)
-        if not permission:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        file_view = WikiFileViews.objects.filter(wiki_id=wiki_id, pk=file_view_id).first()
-        if not file_view:
-            error_msg = 'File view not found.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        file_view.delete()
-
-        return Response({'success': True})
-
-class Wiki2FileViewDuplicateView(APIView):
-    '''
-    access all the records of wiki_file_views db
-    '''
-    authentication_classes = (SdocJWTTokenAuthentication, TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, )
-    throttle_classes = (UserRateThrottle, )
-
-    def post(self, request, wiki_id, file_view_id):
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            error_msg = "Wiki not found."
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        permission = check_wiki_permission(wiki, username)
-        if not permission:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        file_view = WikiFileViews.objects.filter(wiki_id=wiki_id, pk=file_view_id).first()
-        if not file_view:
-            error_msg = 'File view not found.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        new_file_view = WikiFileViews.objects.duplicate_file_view(file_view_id)
-
-        return Response({'file_view': new_file_view.to_dict()})
-
-
-class Wiki2FileViewRecords(APIView):
-    authentication_classes = (TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, )
-    throttle_classes = (UserRateThrottle, )
-
-    def get(self, request, wiki_id, file_view_id):
-        start = request.GET.get('start', 0)
-        limit = request.GET.get('limit', 1000)
-        try:
-            start = int(start)
-            limit = int(limit)
-        except:
-            start = 0
-            limit = 1000
-
-        if start < 0:
-            error_msg = 'start invalid'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        if limit < 0:
-            error_msg = 'limit invalid'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        try:
-            file_view = WikiFileViews.objects.get(pk=file_view_id, wiki_id=wiki_id)
-        except WikiFileViews.DoesNotExist:
-            error_msg = "Wiki file view not found."
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            error_msg = "Wiki not found."
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-        username = request.user.username
-        wiki_publish = Wiki2Publish.objects.filter(repo_id=wiki_id).first()
-        if not wiki_publish:
-            permission = check_wiki_permission(wiki, username)
-            if not permission:
-                error_msg = 'Permission denied.'
-                return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        wiki_settings = Wiki2Settings.objects.filter(wiki_id=wiki_id).first()
-        if not wiki_settings or not wiki_settings.enable_link_repos:
-            error_msg = f'The wiki link repos is disabled for wiki {wiki_id}.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        try:
-            view = WikiFileViews.objects.get_view(file_view_id)
-        except Exception as e:
-            logger.exception(e)
-            error_msg = 'Internal Server Error'
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
-
-        if not view:
-            error_msg = 'Wiki file view %s not found.' % file_view_id
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        # metadata enable check
-        repo_id = file_view.linked_repo_id
-        metadata_enabled = True
-        metadata = RepoMetadata.objects.filter(repo_id=repo_id).first()
-        if not metadata or not metadata.enabled:
-            metadata_enabled = False
-        try:
-            if metadata_enabled:
-                results = list_metadata_view_records(repo_id, username, view, True, start, limit)
-                return Response(results)
-            else:
-                results = list_repo_file_view_records(repo_id, username, view)
-                return Response({'results': results, 'metadata': FAKE_METADATA})
-                
-        except Exception as err:
-            logger.error(err)
-            error_msg = 'Internal Server Error'
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
-
-
-class Wiki2LinkedRepoDirView(APIView):
-    '''
-    Authentication notes:
-    
-    1. Authentication: Any of SdocJWTTokenAuthentication (JWT-based for SDoc),
-       TokenAuthentication (API token), or SessionAuthentication (web session)
-       can authenticate the user. The request must provide valid credentials
-       via at least one of these methods. 
-
-       Note that: If use JWT-based authentication,the request must also provide a
-       file_uuid of a page in a wiki in the url query parameters
-    
-    2. Wiki permission: check_wiki_permission() verifies the user has read
-        access to the target wiki. This is the primary authorization gate.
-    
-    3. Wiki settings: The wiki must have enable_link_repos turned on, and the
-       requested linked_repo_id must be in the wiki's linked repos list.
-    
-    4. Repo permission: check_folder_permission() verifies the user has read
-        access to the linked repo itself, independent of wiki access.
-    
-    '''
-    authentication_classes = (SdocJWTTokenAuthentication, TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, )
-    throttle_classes = (UserRateThrottle, )
-
-    def get(self, request, wiki_id, linked_repo_id):
-        # resource check
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            error_msg = 'Wiki not found.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        username = request.user.username
-        permission = check_wiki_permission(wiki, username)
-        if not permission:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        wiki_settings = Wiki2Settings.objects.filter(wiki_id=wiki_id).first()
-        if not wiki_settings or not wiki_settings.enable_link_repos:
-            error_msg = f'The wiki link repos is disabled for wiki {wiki_id}.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        linked_repos = wiki_settings.get_linked_repos()
-        if linked_repo_id not in linked_repos:
-            error_msg = f'The repo {linked_repo_id} is not linked to wiki {wiki_id}.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        repo = seafile_api.get_repo(linked_repo_id)
-        if not repo:
-            error_msg = f'Library {linked_repo_id} not found.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        parent_dir = request.GET.get('p', '/')
-        parent_dir = normalize_dir_path(parent_dir)
-
-        dir_id = seafile_api.get_dir_id_by_path(linked_repo_id, parent_dir)
-        if not dir_id:
-            error_msg = f'Folder {parent_dir} not found.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        # permission check
-        repo_perm = check_folder_permission(request, linked_repo_id, '/')
-        if not repo_perm:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        try:
-            dir_info_list, file_info_list = get_dir_file_info_list(username,
-                    '', repo, parent_dir, False, 0)
-        except Exception as e:
-            logger.error(e)
-            error_msg = 'Internal Server Error'
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
-
-        response_dict = {}
-        response_dict['dirent_list'] = dir_info_list + file_info_list
-
-        return Response(response_dict)
-
-class Wiki2LinkedRepoFileUuidView(APIView):
-
-    authentication_classes = (SdocJWTTokenAuthentication, TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, )
-    throttle_classes = (UserRateThrottle, )
-
-    def get(self, request, wiki_id, linked_repo_id):
-        """ Get file_uuid of a file/dir.
-        """
-        # resource check
-        repo_id = linked_repo_id
-        wiki = Wiki.objects.get(wiki_id=wiki_id)
-        if not wiki:
-            error_msg = 'Wiki not found.'
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        repo_owner = get_repo_owner(request, wiki_id)
-        wiki.owner = repo_owner
-
-        path = request.GET.get('p', None)
-        if not path:
-            error_msg = 'path invalid.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        username = request.user.username
-        permission = check_wiki_permission(wiki, username)
-        if not permission:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-        
-        wiki_settings = Wiki2Settings.objects.filter(wiki_id=wiki_id).first()
-        if not wiki_settings or not wiki_settings.enable_link_repos:
-            error_msg = f'The wiki link repos is disabled for wiki {wiki_id}.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        linked_repos = wiki_settings.get_linked_repos()
-        if repo_id not in linked_repos:
-            error_msg = f'The repo {repo_id} is not linked to wiki {wiki_id}.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-        
-        repo = seafile_api.get_repo(repo_id)
-        if not repo:
-            error_msg = 'Library %s not found.' % repo_id
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        if not seafile_api.get_file_id_by_path(repo_id, normalize_file_path(path)):
-            error_msg = 'File %s not found.' % path
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        # permission check
-        if not check_folder_permission(request, repo_id, path):
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        # make sure path:
-        # 1. starts with '/'
-        # 2. NOT ends with '/'
-        path = normalize_file_path(path)
-        parent_dir = os.path.dirname(path)
-        dirent_name = os.path.basename(path)
-
-        # get file/dir uuid
-        if repo.is_virtual:
-            repo_id = repo.origin_repo_id
-            path = posixpath.join(repo.origin_path, path.strip('/'))
-            path = os.path.normpath(path)
-
-            path = normalize_file_path(path)
-            parent_dir = os.path.dirname(path)
-            dirent_name = os.path.basename(path)
-
-        try:
-            uuid_map = FileUUIDMap.objects.get_or_create_fileuuidmap(repo_id,
-                                                                     parent_dir,
-                                                                     dirent_name,
-                                                                     is_dir=False)
-        except Exception as e:
-            logger.error(e)
-            error_msg = 'Internal Server Error'
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
-
-        return Response({'file_uuid': str(uuid_map.uuid)}) 

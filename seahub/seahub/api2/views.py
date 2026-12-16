@@ -85,7 +85,7 @@ from seahub.utils.repo import get_repo_owner, get_library_storages, \
         get_locked_files_by_dir, get_related_users_by_repo, \
         is_valid_repo_id_format, can_set_folder_perm_by_user, \
         add_encrypted_repo_secret_key_to_database, get_available_repo_perms, \
-        parse_repo_perm
+        parse_repo_perm, check_repo_name_conflict
 from seahub.utils.star import star_file, unstar_file, get_dir_starred_files
 from seahub.utils.file_tags import get_files_tags_in_dir
 from seahub.utils.file_types import MARKDOWN
@@ -94,13 +94,14 @@ from seahub.utils.file_op import check_file_lock
 from seahub.utils.timeutils import utc_to_local, \
         datetime_to_isoformat_timestr, datetime_to_timestamp, \
         timestamp_to_isoformat_timestr
+from seahub.utils.db_api import SeafileDB
+from seahub.utils.ccnet_db import CcnetDB
 from seahub.views import is_registered_user, check_folder_permission, \
     create_default_library, list_inner_pub_repos
 from seahub.views.file import get_file_view_path_and_perm, send_file_access_msg, can_edit_file, should_use_origin_file_history
 if HAS_FILE_SEARCH or HAS_FILE_SEASEARCH:
     from seahub.search.utils import search_files, get_search_repos_map, SEARCH_FILEEXT, ai_search_files, \
-        RELATED_REPOS_PREFIX, SEARCH_REPOS_LIMIT, RELATED_REPOS_CACHE_TIMEOUT, format_repos, is_invisible_path, \
-        get_invisible_repos_info_by_username
+        RELATED_REPOS_PREFIX, SEARCH_REPOS_LIMIT, RELATED_REPOS_CACHE_TIMEOUT, format_repos
 from seahub.utils import transfer_repo
 import seahub.settings as settings
 from seahub.settings import THUMBNAIL_EXTENSION, THUMBNAIL_ROOT, \
@@ -577,7 +578,6 @@ class Search(APIView):
 
         username = request.user.username
         org_id = request.user.org.org_id if is_org_context(request) else None
-        repo_id_to_invisible_paths = get_invisible_repos_info_by_username(username, org_id)
         if HAS_FILE_SEARCH:
             repo_id_map = {}
             # check recourse and permissin when search in a single repo
@@ -618,9 +618,10 @@ class Search(APIView):
                 results, total = [], 0
                 return Response({"total": total, "results": results, "has_more": False})
 
+            path_permissions = {}
             new_results = []
             for e in results:
-                repo = e.pop('repo', None)
+                e.pop('repo', None)
                 e.pop('exists', None)
                 e.pop('last_modified_by', None)
                 e.pop('name_highlight', None)
@@ -628,21 +629,15 @@ class Search(APIView):
 
                 repo_id = e['repo_id']
 
-                fullpath = e.get('fullpath', '')
-                origin_full_path = fullpath
-                origin_repo_id = repo_id
-                if repo.origin_repo_id:
-                    origin_repo_id = repo.origin_repo_id
-                    origin_full_path = os.path.join(repo.origin_path + fullpath)
-
-                if is_invisible_path(repo_id_to_invisible_paths, origin_repo_id, origin_full_path):
+                fullpath = e['fullpath'].rstrip('/') or '/'
+                permission_key = (repo_id, fullpath)
+                if permission_key not in path_permissions:
+                    path_permissions[permission_key] = check_folder_permission(request, repo_id, fullpath)
+                permission = path_permissions[permission_key]
+                if not permission:
                     continue
 
                 if with_permission.lower() == 'true':
-                    permission = check_folder_permission(request, repo_id, '/')
-                    if not permission:
-                        # it should not happen
-                        continue
                     e['permission'] = permission
 
                 # get repo type
@@ -710,6 +705,7 @@ class Search(APIView):
                     owner = ''
                 owner_map[repo_id] = owner
 
+            path_permissions = {}
             new_results = []
             for f in results:
                 repo_id = f['repo_id']
@@ -721,11 +717,6 @@ class Search(APIView):
                 repo_name = repo[2]
                 f['repo_name'] = repo_name
                 f.pop('_id', None)
-                origin_repo_id = f['repo_id']
-                origin_full_path = f['fullpath']
-                if is_invisible_path(repo_id_to_invisible_paths, origin_repo_id, origin_full_path):
-                    continue
-
                 if origin_path:
                     if not is_path_in_virtual_root(f['fullpath'], origin_path):
                         # this operation will reduce the result items, but it will not happen now
@@ -733,6 +724,13 @@ class Search(APIView):
                     else:
                         f['repo_id'] = real_repo_id
                         f['fullpath'] = f['fullpath'].removeprefix(origin_path)
+
+                fullpath = f['fullpath'].rstrip('/') or '/'
+                permission_key = (f['repo_id'], fullpath)
+                if permission_key not in path_permissions:
+                    path_permissions[permission_key] = check_folder_permission(request, f['repo_id'], fullpath)
+                if not path_permissions[permission_key]:
+                    continue
 
                 f['repo_owner_email'] = owner_map.get(repo_id, '')
 
@@ -1143,6 +1141,10 @@ class Repos(APIView):
             return api_error(status.HTTP_400_BAD_REQUEST,
                              'name invalid.')
 
+        if check_repo_name_conflict(request, repo_name):
+            return api_error(status.HTTP_400_BAD_REQUEST,
+                             _('Library name already exists.'))
+
         repo_desc = request.data.get("desc", '')
         org_id = -1
         if is_org_context(request):
@@ -1381,6 +1383,10 @@ class PubRepos(APIView):
         repo_name = request.data.get("name", None)
         if not repo_name or not is_valid_dirent_name(repo_name):
             return api_error(status.HTTP_400_BAD_REQUEST, 'name invalid.')
+
+        if check_repo_name_conflict(request, repo_name):
+            return api_error(status.HTTP_400_BAD_REQUEST,
+                             _('Library name already exists.'))
 
         repo_desc = request.data.get("desc", '')
         passwd = request.data.get("passwd", None)
@@ -1673,6 +1679,15 @@ class RepoHistory(APIView):
     throttle_classes = (UserRateThrottle, )
 
     def get(self, request, repo_id, format=None):
+        repo = seafile_api.get_repo(repo_id)
+        if not repo:
+            error_msg = 'Library %s not found.' % repo_id
+            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
+
+        if not check_folder_permission(request, repo_id, '/'):
+            error_msg = 'Permission denied.'
+            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+
         try:
             current_page = int(request.GET.get('page', '1'))
             per_page = int(request.GET.get('per_page', '25'))
@@ -1706,27 +1721,14 @@ class RepoHistoryLimit(APIView):
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
-        # check permission
-        if is_org_context(request):
-            repo_owner = seafile_api.get_org_repo_owner(repo_id)
-        else:
-            repo_owner = seafile_api.get_repo_owner(repo_id)
-
-        username = request.user.username
         # no settings for virtual repo
         if repo.is_virtual:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
-        if '@seafile_group' in repo_owner:
-            group_id = get_group_id_by_repo_owner(repo_owner)
-            if not is_group_admin(group_id, username):
-                error_msg = 'Permission denied.'
-                return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-        else:
-            if username != repo_owner:
-                error_msg = 'Permission denied.'
-                return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+        if not is_repo_admin(request.user.username, repo_id):
+            error_msg = 'Permission denied.'
+            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
         try:
             keep_days = seafile_api.get_repo_history_limit(repo_id)
@@ -1743,27 +1745,14 @@ class RepoHistoryLimit(APIView):
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
-        # check permission
-        if is_org_context(request):
-            repo_owner = seafile_api.get_org_repo_owner(repo_id)
-        else:
-            repo_owner = seafile_api.get_repo_owner(repo_id)
-
-        username = request.user.username
         # no settings for virtual repo
         if repo.is_virtual or not config.ENABLE_REPO_HISTORY_SETTING:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
-        if '@seafile_group' in repo_owner:
-            group_id = get_group_id_by_repo_owner(repo_owner)
-            if not is_group_admin(group_id, username):
-                error_msg = 'Permission denied.'
-                return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-        else:
-            if username != repo_owner:
-                error_msg = 'Permission denied.'
-                return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+        if not is_repo_admin(request.user.username, repo_id):
+            error_msg = 'Permission denied.'
+            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
         # check arg validation
         keep_days = request.data.get('keep_days', None)
@@ -2117,8 +2106,9 @@ class UpdateLinkView(APIView):
         if check_quota(repo_id) < 0:
             return api_error(HTTP_443_ABOVE_QUOTA, _("Out of quota."))
 
+        obj_id = json.dumps({'parent_dir': parent_dir})
         token = seafile_api.get_fileserver_access_token(repo_id,
-                'dummy', 'update', request.user.username, use_onetime=False)
+                obj_id, 'update', request.user.username, use_onetime=False)
 
         if not token:
             error_msg = 'Internal Server Error'
@@ -2256,8 +2246,9 @@ class UpdateBlksLinkView(APIView):
         if check_quota(repo_id) < 0:
             return api_error(HTTP_443_ABOVE_QUOTA, _("Out of quota."))
 
+        obj_id = json.dumps({'parent_dir': parent_dir})
         token = seafile_api.get_fileserver_access_token(repo_id,
-                'dummy', 'update-blks-api', request.user.username, use_onetime=False)
+                obj_id, 'update-blks-api', request.user.username, use_onetime=False)
 
         if not token:
             error_msg = 'Internal Server Error'
@@ -2939,76 +2930,77 @@ class StarredFileView(APIView):
         unstar_file(request.user.username, repo_id, path)
         return Response('success', status=status.HTTP_200_OK)
 
-class OwaFileView(APIView):
-
-    authentication_classes = (TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, )
-    throttle_classes = (UserRateThrottle, )
-
-    def get(self, request, repo_id, format=None):
-        """ Get action url and access token when view file through Office Web App
-        """
-
-        # check args
-        repo = get_repo(repo_id)
-        if not repo:
-            error_msg = 'Library %s not found.' % repo_id
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        _, ENABLE_OFFICE_WEB_APP = get_office_feature_by_repo(repo)
-
-        action = request.GET.get('action', 'view')
-        if action not in ('view', 'edit'):
-            error_msg = 'action invalid.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        path = request.GET.get('path', None)
-        if not path:
-            error_msg = 'path invalid.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        try:
-            file_id = seafile_api.get_file_id_by_path(repo_id, path)
-        except SearpcError as e:
-            logger.error(e)
-            error_msg = 'Internal Server Error'
-            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
-
-        if not file_id:
-            error_msg = 'File %s not found.' % path
-            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
-
-        # check permission
-        if not is_pro_version():
-            error_msg = 'Office Web App feature only supported in professional edition.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        if check_folder_permission(request, repo_id, path) is None:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        if repo.encrypted:
-            error_msg = 'Library encrypted.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        if not ENABLE_OFFICE_WEB_APP:
-            error_msg = 'Office Web App feature not enabled.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        filename = os.path.basename(path)
-        filetype, fileext = get_file_type_and_ext(filename)
-        if fileext not in OFFICE_WEB_APP_FILE_EXTENSION:
-            error_msg = 'path invalid.'
-            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
-
-        # get wopi dict
-        username = request.user.username
-        wopi_dict = get_wopi_dict(username, repo_id, path,
-                action_name=action, language_code=request.LANGUAGE_CODE)
-
-        # send stats message
-        send_file_access_msg(request, repo, path, 'api')
-        return Response(wopi_dict)
+# Disabled unused API: missing edit-permission validation before WOPI token issuance.
+# class OwaFileView(APIView):
+#
+#     authentication_classes = (TokenAuthentication, SessionAuthentication)
+#     permission_classes = (IsAuthenticated, )
+#     throttle_classes = (UserRateThrottle, )
+#
+#     def get(self, request, repo_id, format=None):
+#         """ Get action url and access token when view file through Office Web App
+#         """
+#
+#         # check args
+#         repo = get_repo(repo_id)
+#         if not repo:
+#             error_msg = 'Library %s not found.' % repo_id
+#             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
+#
+#         _, ENABLE_OFFICE_WEB_APP = get_office_feature_by_repo(repo)
+#
+#         action = request.GET.get('action', 'view')
+#         if action not in ('view', 'edit'):
+#             error_msg = 'action invalid.'
+#             return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
+#
+#         path = request.GET.get('path', None)
+#         if not path:
+#             error_msg = 'path invalid.'
+#             return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
+#
+#         try:
+#             file_id = seafile_api.get_file_id_by_path(repo_id, path)
+#         except SearpcError as e:
+#             logger.error(e)
+#             error_msg = 'Internal Server Error'
+#             return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
+#
+#         if not file_id:
+#             error_msg = 'File %s not found.' % path
+#             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
+#
+#         # check permission
+#         if not is_pro_version():
+#             error_msg = 'Office Web App feature only supported in professional edition.'
+#             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+#
+#         if check_folder_permission(request, repo_id, path) is None:
+#             error_msg = 'Permission denied.'
+#             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+#
+#         if repo.encrypted:
+#             error_msg = 'Library encrypted.'
+#             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+#
+#         if not ENABLE_OFFICE_WEB_APP:
+#             error_msg = 'Office Web App feature not enabled.'
+#             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+#
+#         filename = os.path.basename(path)
+#         filetype, fileext = get_file_type_and_ext(filename)
+#         if fileext not in OFFICE_WEB_APP_FILE_EXTENSION:
+#             error_msg = 'path invalid.'
+#             return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
+#
+#         # get wopi dict
+#         username = request.user.username
+#         wopi_dict = get_wopi_dict(username, repo_id, path,
+#                 action_name=action, language_code=request.LANGUAGE_CODE)
+#
+#         # send stats message
+#         send_file_access_msg(request, repo, path, 'api')
+#         return Response(wopi_dict)
 
 
 class DevicesView(APIView):
@@ -4458,6 +4450,9 @@ class SharedRepo(APIView):
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
+        if repo.is_virtual:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Virtual libraries cannot be shared.')
+
         # permission check
         username = request.user.username
         repo_owner = get_repo_owner(request, repo_id)
@@ -4829,6 +4824,10 @@ class GroupRepos(APIView):
 
         if not repo_name or not is_valid_dirent_name(repo_name):
             return api_error(status.HTTP_400_BAD_REQUEST, 'name invalid.')
+
+        if check_repo_name_conflict(request, repo_name):
+            return api_error(status.HTTP_400_BAD_REQUEST,
+                             _('Library name already exists.'))
 
         org_id = -1
         if is_org_context(request):
@@ -5665,6 +5664,295 @@ class RepoUserFolderPerm(APIView):
             logger.error(e)
             error_msg = 'Internal Server Error'
             return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
+
+
+class RepoUserFolderPermBatch(APIView):
+    """Bulk add user folder permissions for one library."""
+    authentication_classes = (TokenAuthentication, SessionAuthentication)
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (UserRateThrottle,)
+    parser_classes = (parsers.JSONParser,)
+
+    # The duplicate check binds two values per item and must also support
+    # SQLite deployments, whose default bound-variable limit is 999.
+    MAX_BATCH_SIZE = 400
+
+    def post(self, request, repo_id, format=None):
+        permissions = request.data
+        if not isinstance(permissions, list) or not permissions:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Request body must be a non-empty JSON array.')
+        if len(permissions) > self.MAX_BATCH_SIZE:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Too many permissions.')
+
+        repo = seafile_api.get_repo(repo_id)
+        if not repo:
+            return api_error(status.HTTP_404_NOT_FOUND, 'Library %s not found.' % repo_id)
+
+        if is_org_context(request):
+            repo_owner = seafile_api.get_org_repo_owner(repo_id)
+        else:
+            repo_owner = seafile_api.get_repo_owner(repo_id)
+
+        operator = request.user.username
+        if not (is_pro_version() and can_set_folder_perm_by_user(operator, repo, repo_owner)):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        result = {'success': 0, 'failed': []}
+        normalized_permissions = []
+        usernames = set()
+        seen_permissions = set()
+        for index, item in enumerate(permissions):
+            if not isinstance(item, dict):
+                result['failed'].append({
+                    'username': None,
+                    'reason': 'Item %s must be an object.' % index,
+                })
+                continue
+
+            username = item.get('username')
+            path = item.get('path')
+            permission = item.get('permission')
+            if not isinstance(username, str) or not is_valid_username(username):
+                result['failed'].append({
+                    'username': username,
+                    'reason': 'Item %s has an invalid username.' % index,
+                })
+                continue
+            if not isinstance(path, str) or not path.strip():
+                result['failed'].append({
+                    'username': username,
+                    'reason': 'Item %s has an invalid path.' % index,
+                })
+                continue
+            if not isinstance(permission, str):
+                result['failed'].append({
+                    'username': username,
+                    'reason': 'Item %s has an invalid permission.' % index,
+                })
+                continue
+
+            permission = permission if permission in get_available_repo_perms() \
+                else normalize_custom_permission_name(permission)
+            if not permission:
+                result['failed'].append({
+                    'username': username,
+                    'reason': 'Item %s has an invalid permission.' % index,
+                })
+                continue
+
+            path = '/' if path.strip('/') == '' else normalize_file_path(path)
+            permission_key = (path, username)
+            if permission_key in seen_permissions:
+                result['failed'].append({
+                    'username': username,
+                    'reason': 'Duplicate username and path in request.',
+                })
+                continue
+
+            seen_permissions.add(permission_key)
+            normalized_permissions.append((path, permission, username))
+            usernames.add(username)
+
+        existing_users = set(CcnetDB().get_active_users_by_user_list(usernames))
+        dir_ids = {}
+        valid_permissions = []
+        for path, permission, username in normalized_permissions:
+            if username not in existing_users:
+                result['failed'].append({
+                    'username': username,
+                    'reason': 'User %s not found.' % username,
+                })
+                continue
+            if path not in dir_ids:
+                dir_ids[path] = seafile_api.get_dir_id_by_path(repo_id, path)
+            if not dir_ids[path]:
+                result['failed'].append({
+                    'username': username,
+                    'reason': 'Folder %s not found.' % path,
+                })
+                continue
+            valid_permissions.append((path, permission, username))
+
+        try:
+            existing_permissions = SeafileDB().add_folder_user_perms(repo_id, valid_permissions)
+        except Exception:
+            logger.exception('Failed to add batch folder user permissions for repo %s', repo_id)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
+
+        added_permissions = []
+        for path, permission, username in valid_permissions:
+            if (path, username) in existing_permissions:
+                result['failed'].append({
+                    'username': username,
+                    'reason': 'Permission already exists.',
+                })
+                continue
+            added_permissions.append((path, permission, username))
+            result['success'] += 1
+
+        if not added_permissions:
+            return Response(result)
+
+        try:
+            # Direct database writes do not update the core server's timestamp
+            # cache. Updating one inserted row refreshes it once for the entire
+            # batch without turning the batch into N RPC calls.
+            path, permission, username = added_permissions[0]
+            seafile_api.set_folder_user_perm(repo_id, path, permission, username)
+        except SearpcError:
+            logger.exception('Failed to refresh folder permission cache for repo %s', repo_id)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Permissions were saved but cache refresh failed.')
+
+        for path, permission, username in added_permissions:
+            send_perm_audit_msg('add-repo-perm', operator, username, repo_id, path, permission)
+
+        return Response(result)
+
+    def put(self, request, repo_id, format=None):
+        permissions = request.data
+        if not isinstance(permissions, list) or not permissions:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Request body must be a non-empty JSON array.')
+        if len(permissions) > self.MAX_BATCH_SIZE:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Too many permissions.')
+
+        repo = seafile_api.get_repo(repo_id)
+        if not repo:
+            return api_error(status.HTTP_404_NOT_FOUND, 'Library %s not found.' % repo_id)
+        repo_owner = seafile_api.get_org_repo_owner(repo_id) if is_org_context(request) \
+            else seafile_api.get_repo_owner(repo_id)
+        operator = request.user.username
+        if not (is_pro_version() and can_set_folder_perm_by_user(operator, repo, repo_owner)):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        result = {'success': 0, 'failed': []}
+        valid_permissions = self._get_valid_batch_permissions(
+            repo_id, permissions, result, require_permission=True)
+        try:
+            existing_permissions = SeafileDB().update_folder_user_perms(repo_id, valid_permissions)
+        except Exception:
+            logger.exception('Failed to update batch folder user permissions for repo %s', repo_id)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
+
+        updated_permissions = []
+        for path, permission, username in valid_permissions:
+            if (path, username) not in existing_permissions:
+                result['failed'].append({'username': username, 'reason': 'Permission not found.'})
+                continue
+            updated_permissions.append((path, permission, username))
+            result['success'] += 1
+
+        if not updated_permissions:
+            return Response(result)
+
+        try:
+            path, permission, username = updated_permissions[0]
+            seafile_api.set_folder_user_perm(repo_id, path, permission, username)
+        except SearpcError:
+            logger.exception('Failed to refresh folder permission cache for repo %s', repo_id)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Permissions were saved but cache refresh failed.')
+
+        for path, permission, username in updated_permissions:
+            send_perm_audit_msg('modify-repo-perm', operator, username, repo_id, path, permission)
+        return Response(result)
+
+    def delete(self, request, repo_id, format=None):
+        permissions = request.data
+        if not isinstance(permissions, list) or not permissions:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Request body must be a non-empty JSON array.')
+        if len(permissions) > self.MAX_BATCH_SIZE:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Too many permissions.')
+
+        repo = seafile_api.get_repo(repo_id)
+        if not repo:
+            return api_error(status.HTTP_404_NOT_FOUND, 'Library %s not found.' % repo_id)
+        repo_owner = seafile_api.get_org_repo_owner(repo_id) if is_org_context(request) \
+            else seafile_api.get_repo_owner(repo_id)
+        operator = request.user.username
+        if not (is_pro_version() and can_set_folder_perm_by_user(operator, repo, repo_owner)):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        result = {'success': 0, 'failed': []}
+        valid_permissions = self._get_valid_batch_permissions(
+            repo_id, permissions, result, require_permission=False)
+        try:
+            existing_permissions = SeafileDB().delete_folder_user_perms(repo_id, valid_permissions)
+        except Exception:
+            logger.exception('Failed to delete batch folder user permissions for repo %s', repo_id)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
+
+        deleted_permissions = []
+        for path, _permission, username in valid_permissions:
+            if (path, username) not in existing_permissions:
+                result['failed'].append({'username': username, 'reason': 'Permission not found.'})
+                continue
+            deleted_permissions.append((path, username))
+            result['success'] += 1
+
+        if not deleted_permissions:
+            return Response(result)
+
+        try:
+            path, username = deleted_permissions[0]
+            seafile_api.rm_folder_user_perm(repo_id, path, username)
+        except SearpcError:
+            logger.exception('Failed to refresh folder permission cache for repo %s', repo_id)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Permissions were deleted but cache refresh failed.')
+
+        for path, username in deleted_permissions:
+            send_perm_audit_msg('delete-repo-perm', operator, username, repo_id, path, '')
+        return Response(result)
+
+    def _get_valid_batch_permissions(self, repo_id, permissions, result, require_permission):
+        normalized_permissions = []
+        usernames = set()
+        seen_permissions = set()
+        for index, item in enumerate(permissions):
+            if not isinstance(item, dict):
+                result['failed'].append({'username': None, 'reason': 'Item %s must be an object.' % index})
+                continue
+
+            username = item.get('username')
+            path = item.get('path')
+            permission = item.get('permission') if require_permission else ''
+            if not isinstance(username, str) or not is_valid_username(username):
+                result['failed'].append({'username': username, 'reason': 'Item %s has an invalid username.' % index})
+                continue
+            if not isinstance(path, str) or not path.strip():
+                result['failed'].append({'username': username, 'reason': 'Item %s has an invalid path.' % index})
+                continue
+            if require_permission:
+                if not isinstance(permission, str):
+                    result['failed'].append({'username': username, 'reason': 'Item %s has an invalid permission.' % index})
+                    continue
+                permission = permission if permission in get_available_repo_perms() \
+                    else normalize_custom_permission_name(permission)
+                if not permission:
+                    result['failed'].append({'username': username, 'reason': 'Item %s has an invalid permission.' % index})
+                    continue
+
+            path = '/' if path.strip('/') == '' else normalize_file_path(path)
+            permission_key = (path, username)
+            if permission_key in seen_permissions:
+                result['failed'].append({'username': username, 'reason': 'Duplicate username and path in request.'})
+                continue
+            seen_permissions.add(permission_key)
+            normalized_permissions.append((path, permission, username))
+            usernames.add(username)
+
+        existing_users = set(CcnetDB().get_active_users_by_user_list(usernames))
+        dir_ids = {}
+        valid_permissions = []
+        for path, permission, username in normalized_permissions:
+            if username not in existing_users:
+                result['failed'].append({'username': username, 'reason': 'User %s not found.' % username})
+                continue
+            if path not in dir_ids:
+                dir_ids[path] = seafile_api.get_dir_id_by_path(repo_id, path)
+            if not dir_ids[path]:
+                result['failed'].append({'username': username, 'reason': 'Folder %s not found.' % path})
+                continue
+            valid_permissions.append((path, permission, username))
+        return valid_permissions
 
 class RepoGroupFolderPerm(APIView):
     authentication_classes = (TokenAuthentication, SessionAuthentication)

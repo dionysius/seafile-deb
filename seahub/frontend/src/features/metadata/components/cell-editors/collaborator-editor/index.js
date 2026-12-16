@@ -5,9 +5,9 @@ import Icon from '@/components/icon';
 import SearchEmptyTip from '@/components/search-empty-tip';
 import SearchInput from '@/components/search-input';
 import { KeyCodes } from '@/constants';
+import { useCollaborators } from '@/hooks/collaborators';
 import { gettext } from '@/utils/constants';
 import { Utils } from '@/utils/utils';
-import { useCollaborators } from '../../../hooks';
 import DeleteCollaborator from './delete-collaborator';
 
 import './index.css';
@@ -159,6 +159,7 @@ const CollaboratorEditor = forwardRef(({
 
   const onHotKey = useCallback((event) => {
     if (event.keyCode === KeyCodes.Enter) {
+      if (event.target.closest?.('.collaborator-remove') && editorRef.current?.contains(event.target)) return;
       onEnter(event);
     } else if (event.keyCode === KeyCodes.UpArrow) {
       onUpArrow(event);

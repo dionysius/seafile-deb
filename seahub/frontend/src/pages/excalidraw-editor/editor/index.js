@@ -9,10 +9,9 @@ import { getSyncableElements } from '../data';
 import LocalData from '../data/local-data';
 import { importFromLocalStorage } from '../data/local-storage';
 import { loadFromServerStorage } from '../data/server-storage';
-import SelectSdocFileDialog from '../extension/select-image-dialog';
 import SocketManager from '../socket/socket-manager';
 import { getFilename, isInitializedImageElement } from '../utils/element-utils';
-import { generateImageElement, resolvablePromise, updateStaleImageStatuses } from '../utils/exdraw-utils';
+import { resolvablePromise, updateStaleImageStatuses } from '../utils/exdraw-utils';
 import { LibraryIndexedDBAdapter } from './library-adapter';
 import TipMessage from './tip-message';
 
@@ -51,14 +50,13 @@ const initializeScene = async () => {
   };
 };
 
-const SimpleEditor = ({ isSharedView = false }) => {
+const SimpleEditor = () => {
 
   const filePermRef = useRef(null);
   const initialStatePromiseRef = useRef({ promise: null });
   if (!initialStatePromiseRef.current.promise) {
     initialStatePromiseRef.current.promise = resolvablePromise();
   }
-  const [isShowImageDialog, setIsShowImageDialog] = useState(false);
   const [excalidrawAPI, setExcalidrawAPI] = useState(null);
 
   useHandleLibrary({ excalidrawAPI, adapter: LibraryIndexedDBAdapter });
@@ -117,7 +115,7 @@ const SimpleEditor = ({ isSharedView = false }) => {
       const socketManager = SocketManager.getInstance(excalidrawAPI, data.scene, config);
       // Track last synced version with remote scene so local offline edits can be auto-synced.
       socketManager.setLastBroadcastedOrReceivedSceneVersion(data.remoteElements);
-      if (socketManager.isNeedToSync(data.scene.elements)) {
+      if (socketManager.hasUnsyncedSceneChanges(data.scene.elements)) {
         socketManager.syncLocalElementsToOthers(data.scene.elements);
       }
       loadImages(data, /* isInitialLoad */true);
@@ -143,7 +141,7 @@ const SimpleEditor = ({ isSharedView = false }) => {
   const handleChange = useCallback((elements, appState, files) => {
     if (filePermRef.current === 'r') return;
     const socketManager = SocketManager.getInstance();
-    socketManager.syncLocalElementsToOthers(elements);
+    socketManager.updatePreview(elements);
 
     const docUuid = context.getDocUuid();
     if (!LocalData.isSavePaused()) {
@@ -173,14 +171,24 @@ const SimpleEditor = ({ isSharedView = false }) => {
     }
   }, [excalidrawAPI]);
 
+  const handlePointerUp = useCallback(() => {
+    if (filePermRef.current === 'r') return;
+    SocketManager.getInstance().commitPreview();
+  }, []);
+
   const handlePointerUpdate = useCallback((payload) => {
     if (filePermRef.current === 'r') return;
     const socketManager = SocketManager.getInstance();
     socketManager.syncMouseLocationToOthers(payload);
   }, []);
 
+  const flushPreview = useCallback(() => {
+    SocketManager.getInstance().commitPreview();
+  }, []);
+
   const beforeUnload = useCallback((event) => {
     LocalData.flushSave();
+    flushPreview();
     const socketManager = SocketManager.getInstance();
     const fileManager = socketManager.fileManager;
     const elements = excalidrawAPI.getSceneElementsIncludingDeleted();
@@ -192,33 +200,16 @@ const SimpleEditor = ({ isSharedView = false }) => {
       event.returnValue = gettext('The uploaded image has not been saved yet. Please close this page later.');
     }
     return;
-  }, [excalidrawAPI]);
+  }, [excalidrawAPI, flushPreview]);
 
   useEffect(() => {
     window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('blur', flushPreview);
     return () => {
       window.removeEventListener('beforeunload', beforeUnload);
+      window.removeEventListener('blur', flushPreview);
     };
-  }, [beforeUnload]);
-
-  const onCustomImageDialogToggle = useCallback(() => {
-    setIsShowImageDialog(!isShowImageDialog);
-  }, [isShowImageDialog]);
-
-  const insertCustomImage = useCallback(async (filePath) => {
-    const oldElements = excalidrawAPI.getSceneElementsIncludingDeleted();
-    const newImage = generateImageElement(filePath);
-    // add image elements
-    excalidrawAPI.updateScene({
-      elements: [...oldElements, newImage],
-      captureUpdate: CaptureUpdateAction.NEVER,
-    });
-
-    // add image content to canvas
-    const socketManager = SocketManager.getInstance();
-    socketManager.loadImageFiles();
-
-  }, [excalidrawAPI]);
+  }, [beforeUnload, flushPreview]);
 
   return (
     <div className='excali-container'>
@@ -229,6 +220,7 @@ const SimpleEditor = ({ isSharedView = false }) => {
         initialData={initialStatePromiseRef.current.promise}
         excalidrawAPI={(api) => setExcalidrawAPI(api)}
         onChange={handleChange}
+        onPointerUp={handlePointerUp}
         onPointerUpdate={handlePointerUpdate}
         UIOptions={UIOptions}
         langCode={langList[window.app.config.lang] || 'en'}
@@ -236,18 +228,12 @@ const SimpleEditor = ({ isSharedView = false }) => {
       >
         <MainMenu>
           <MainMenu.DefaultItems.SaveAsImage />
-          {!isSharedView && (
-            <MainMenu.Item className='sf3-font-upload-files sf3-font' onClick={onCustomImageDialogToggle}>
-              {gettext('Link image')}
-            </MainMenu.Item>
-          )}
           <MainMenu.DefaultItems.Help />
           <MainMenu.DefaultItems.ClearCanvas />
           <MainMenu.DefaultItems.ToggleTheme />
           <MainMenu.DefaultItems.ChangeCanvasBackground />
         </MainMenu>
       </Excalidraw>
-      <SelectSdocFileDialog isOpen={isShowImageDialog} insertImage={insertCustomImage} closeDialog={onCustomImageDialogToggle}/>
     </div>
   );
 };

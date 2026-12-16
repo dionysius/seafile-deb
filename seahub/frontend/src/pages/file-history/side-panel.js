@@ -1,13 +1,14 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import { seafileAPI } from '@/api/seafile-api';
 import Loading from '@/components/loading';
 import toaster from '@/components/toast';
-import { gettext, PER_PAGE, filePath } from '@/utils/constants';
-import editUtilities from '@/utils/editor-utilities';
+import { gettext, PER_PAGE, filePath, historyRepoID } from '@/utils/constants';
 import HistoryListView from './history-list-view/history-list-view';
 
 const propTypes = {
   onItemClick: PropTypes.func.isRequired,
+  onHistoryEmpty: PropTypes.func.isRequired,
 };
 
 class SidePanel extends React.Component {
@@ -26,23 +27,23 @@ class SidePanel extends React.Component {
   }
 
   componentDidMount() {
-    editUtilities.listFileHistoryRecords(filePath, 1, PER_PAGE).then(res => {
-      let historyList = res.data;
-      if (historyList.length === 0) {
-        this.setState({ isLoading: false });
-        throw Error('there has an error in server');
-      }
+    seafileAPI.listFileHistoryRecords(historyRepoID, filePath, 1, PER_PAGE).then(res => {
       this.initResultState(res.data);
     });
   }
 
   refreshFileList() {
-    editUtilities.listFileHistoryRecords(filePath, 1, PER_PAGE).then(res => {
+    seafileAPI.listFileHistoryRecords(historyRepoID, filePath, 1, PER_PAGE).then(res => {
       this.initResultState(res.data);
     });
   }
 
   initResultState(result) {
+    if (result.data.length === 0) {
+      this.setState({ historyInfo: '', isLoading: false, hasMore: false });
+      this.props.onHistoryEmpty();
+      return;
+    }
     if (result.data.length) {
       this.setState({
         historyInfo: result.data,
@@ -75,7 +76,7 @@ class SidePanel extends React.Component {
         currentPage: currentPage,
         isReloadingData: true,
       });
-      editUtilities.listFileHistoryRecords(filePath, currentPage, PER_PAGE).then(res => {
+      seafileAPI.listFileHistoryRecords(historyRepoID, filePath, currentPage, PER_PAGE).then(res => {
         this.updateResultState(res.data);
         this.setState({ isReloadingData: false });
       });
@@ -84,7 +85,7 @@ class SidePanel extends React.Component {
 
   onItemRestore = (currentItem) => {
     let commitId = currentItem.commit_id;
-    editUtilities.revertFile(filePath, commitId).then(res => {
+    seafileAPI.revertFile(historyRepoID, filePath, commitId).then(res => {
       if (res.data.success) {
         this.setState({ isLoading: true });
         this.refreshFileList();
@@ -105,6 +106,11 @@ class SidePanel extends React.Component {
           <div className="history-side-panel-title">{gettext('History Versions')}</div>
           <div className="history-body">
             {this.state.isLoading && <Loading />}
+            {!this.state.isLoading && !this.state.historyInfo && (
+              <div className="text-center empty-tip-color p-4">
+                {gettext('No version history')}
+              </div>
+            )}
             {this.state.historyInfo &&
               <HistoryListView
                 hasMore={this.state.hasMore}

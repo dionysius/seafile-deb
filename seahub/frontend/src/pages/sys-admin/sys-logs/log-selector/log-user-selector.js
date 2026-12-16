@@ -1,8 +1,8 @@
 import React, { Component } from 'react';
-import { Input, Popover } from 'reactstrap';
+import { uniqueId } from 'lodash-es';
 import PropTypes from 'prop-types';
 import Icon from '@/components/icon';
-import SearchEmptyTip from '@/components/search-empty-tip';
+import UserSelectPopover from '@/components/popover/user-select-popover';
 import toaster from '@/components/toast';
 import { gettext } from '@/utils/constants';
 import { Utils } from '@/utils/utils';
@@ -30,18 +30,44 @@ class LogUserSelector extends Component {
       isLoading: false
     };
     this.finalValue = '';
+    this.searchRequestId = 0;
+    this.selectorId = uniqueId('log-user-selector-');
   }
 
-  onQueryChange = (e) => {
-    const value = e.target.value;
+  componentDidUpdate(prevProps) {
+    if (prevProps.isOpen && !this.props.isOpen) {
+      this.finalValue = '';
+      this.searchRequestId++;
+      this.setState({
+        query: '',
+        searchResults: [],
+        isLoading: false
+      });
+    }
+  }
+
+  componentWillUnmount() {
+    this.searchRequestId++;
+  }
+
+  onQueryChange = (value) => {
     this.setState({ query: value });
     this.handleSearchUser(value);
   };
 
+  clearQuery = (e) => {
+    e.stopPropagation();
+    this.setState({ query: '' }, () => this.searchInput.focus());
+    this.handleSearchUser('');
+  };
+
   handleSearchUser = (value) => {
+    this.finalValue = value;
+    const searchRequestId = ++this.searchRequestId;
     if (!value.trim()) {
       this.setState({
-        searchResults: []
+        searchResults: [],
+        isLoading: false
       });
       return;
     }
@@ -50,19 +76,20 @@ class LogUserSelector extends Component {
       isLoading: true
     });
 
-    this.finalValue = value;
-
     setTimeout(() => {
-      if (this.finalValue === value) {
+      if (this.finalValue === value && this.searchRequestId === searchRequestId) {
         if (this.props.searchUsersFunc) {
           this.props.searchUsersFunc(value).then((res) => {
+            if (this.finalValue !== value || this.searchRequestId !== searchRequestId) return;
             const users = res.data.user_list || res.data.users || [];
             this.setState({
               searchResults: users,
               isLoading: false
             }, () => {
+              if (this.finalValue !== value || this.searchRequestId !== searchRequestId) return;
               if (this.props.searchGroupsFunc) {
                 this.props.searchGroupsFunc(value).then((res) => {
+                  if (this.finalValue !== value || this.searchRequestId !== searchRequestId) return;
                   const groups = res.data.group_list || res.data.groups || [];
                   this.setState({
                     searchResults: [...users, ...groups]
@@ -71,6 +98,7 @@ class LogUserSelector extends Component {
               }
             });
           }).catch((error) => {
+            if (this.finalValue !== value || this.searchRequestId !== searchRequestId) return;
             this.setState({
               isLoading: false
             });
@@ -80,6 +108,7 @@ class LogUserSelector extends Component {
         }
         if (this.props.searchGroupsFunc && !this.props.searchUsersFunc) {
           this.props.searchGroupsFunc(value).then((res) => {
+            if (this.finalValue !== value || this.searchRequestId !== searchRequestId) return;
             const groups = res.data.group_list || res.data.groups || [];
             this.setState({
               searchResults: groups,
@@ -96,6 +125,18 @@ class LogUserSelector extends Component {
     this.props.onSelect(item, false);
   };
 
+  toOption = (item) => ({
+    key: item.email ? `user:${item.email}` : `group:${item.id}`,
+    name: item.name,
+    avatarUrl: item.avatar_url,
+    secondaryText: null,
+    data: item,
+  });
+
+  onSelectOption = (option, event) => {
+    this.toggleSelectItem(event, option.data);
+  };
+
   render() {
     const { query, isLoading, searchResults } = this.state;
     const { selectedItems, isOpen, onToggle } = this.props;
@@ -103,9 +144,9 @@ class LogUserSelector extends Component {
 
     return (
       <>
-        <span id="log-user-selector-trigger">
+        <span id={`${this.selectorId}-trigger`}>
           <span
-            className="cur-activity-modifiers p-2 rounded"
+            className="cur-activity-modifiers"
             onClick={onToggle}
             aria-label={gettext('Toggle user selector')}
             role="button"
@@ -117,67 +158,27 @@ class LogUserSelector extends Component {
                 <span className="d-inline-block ml-1">{selectedItems.map(item => item.name).join(', ')}</span>
               </>
             ) : this.props.componentName}
-            <Icon symbol="down" className="ml-2 toggle-icon" />
+            <Icon symbol="down" className="ml-1 toggle-icon" />
           </span>
         </span>
-        <Popover
+        <UserSelectPopover
           isOpen={isOpen}
-          toggle={onToggle}
-          target="log-user-selector-trigger"
-          placement="bottom-start"
-          hideArrow={true}
-          fade={false}
+          onToggle={onToggle}
+          target={`${this.selectorId}-trigger`}
           trigger="legacy"
-          popperClassName="activity-user-selector-popover"
-        >
-          <ul className="activity-selected-modifiers px-3 py-1 list-unstyled">
-            {selectedItems.map((item, index) => {
-              return (
-                <li key={index} className="activity-selected-modifier">
-                  <img src={item.avatar_url} className="avatar w-5 h-5" alt="" />
-                  <span className="activity-user-name ml-2">{item.name}</span>
-                  <span className="unselect-activity-user ml-2" onClick={(e) => { this.toggleSelectItem(e, item); }}>
-                    <Icon symbol="close" />
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="px-3 pt-3">
-            <Input
-              type="text"
-              placeholder={gettext('Find users')}
-              value={query}
-              onChange={this.onQueryChange}
-            />
-          </div>
-          <ul className={`activity-user-list list-unstyled o-auto ${!isLoading && displayItems.length > 0 ? 'p-3' : ''}`}>
-            {isLoading ? (
-              <li className="activity-user-loading">{gettext('Loading...')}</li>
-            ) : displayItems.length === 0 ? (
-              <li><SearchEmptyTip text={query ? gettext('User not found') : gettext('Enter characters to start searching')} /></li>
-            ) : (
-              displayItems.map((item, index) => {
-                const isSelected = selectedItems.some(selected =>
-                  (item.email && selected.email === item.email) ||
-                  (item.id && selected.id === item.id)
-                );
-                return (
-                  <li key={index}
-                    className="activity-user-item h-6 p-1 rounded d-flex justify-content-between align-items-center"
-                    onClick={(e) => { this.toggleSelectItem(e, item); }}
-                  >
-                    <span className="avatar-name-wrapper">
-                      <img src={item.avatar_url} className="avatar w-5 h-5" alt="" />
-                      <span className="activity-user-name ml-2">{item.name}</span>
-                    </span>
-                    {isSelected && <Icon symbol="check" className="text-gray font-weight-bold" />}
-                  </li>
-                );
-              })
-            )}
-          </ul>
-        </Popover>
+          offset={[0, 8]}
+          options={displayItems.map(this.toOption)}
+          selectedOptions={selectedItems.map(this.toOption)}
+          query={query}
+          onQueryChange={this.onQueryChange}
+          onClear={this.clearQuery}
+          inputRef={ref => this.searchInput = ref}
+          searchPlaceholder={gettext('Find users')}
+          isLoading={isLoading}
+          emptyText={query.trim() ? gettext('User not found') : gettext('Enter characters to start searching')}
+          onSelect={this.onSelectOption}
+          onRemove={this.onSelectOption}
+        />
       </>
     );
   }

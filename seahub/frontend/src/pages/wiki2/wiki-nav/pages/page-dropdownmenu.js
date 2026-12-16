@@ -119,6 +119,9 @@ export default class PageDropdownMenu extends Component {
 
   render() {
     const { canDeletePage = true } = this.props;
+    const importDocxLabel = gettext('Import page from docx');
+    const importMdLabel = gettext('Import page from Markdown');
+    const importSdocLabel = gettext('Import page from sdoczip');
     const menuItems = [
       {
         key: 'copy-link',
@@ -161,8 +164,9 @@ export default class PageDropdownMenu extends Component {
         label: gettext('Import page'),
         icon_dom: <Icon symbol="import-sdoc" aria-hidden="true" />,
         children: [
-          { key: 'import-docx', label: gettext('Import page from docx'), onClick: () => this.importPage('.docx') },
-          { key: 'import-md', label: gettext('Import page from Markdown'), onClick: () => this.importPage('.md') },
+          { key: 'import-docx', label: importDocxLabel, onClick: () => this.importPage('.docx') },
+          { key: 'import-md', label: importMdLabel, onClick: () => this.importPage('.md') },
+          { key: 'import-sdoc', label: importSdocLabel, onClick: () => this.importPage('.sdoczip') },
         ],
       },
       'Divider',

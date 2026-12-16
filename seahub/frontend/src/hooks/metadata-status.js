@@ -1,9 +1,9 @@
 import React, { useContext, useEffect, useCallback, useState, useMemo } from 'react';
+import metadataAPI from '@/api/metadata-api';
 import Loading from '@/components/loading';
 import toaster from '@/components/toast';
 import { PRIVATE_FILE_TYPE } from '@/constants';
-import metadataAPI from '@/features/metadata/api';
-import { EVENT_BUS_TYPE } from '@/features/metadata/constants';
+import { EVENT_BUS_TYPE } from '@/constants/event-bus-type';
 import { enableSeafileAI, gettext } from '@/utils/constants';
 import { Utils } from '@/utils/utils';
 
@@ -110,13 +110,15 @@ export const MetadataStatusProvider = ({ repoID, repoInfo, currentPath, hideMeta
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enableTags, enableMetadata, enableAISummary, showView]);
 
-  const updateEnableMetadata = useCallback((newValue) => {
+  const updateEnableMetadata = useCallback((newValue, hiddenColumns) => {
     if (newValue === enableMetadata) return;
     if (!newValue) {
       cancelMetadataURL(true);
       setEnableTags(false);
       setEnableAISummary(false);
       setEnableFaceRecognition(false);
+    } else {
+      setGlobalHiddenColumns(hiddenColumns);
     }
     setDetailsSettings({});
     setIsBeingBuilt(newValue);

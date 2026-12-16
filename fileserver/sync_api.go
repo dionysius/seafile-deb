@@ -493,6 +493,11 @@ func recvFSCB(rsp http.ResponseWriter, r *http.Request) *appError {
 			return &appError{nil, msg, http.StatusBadRequest}
 		}
 
+		if exists, _ := fsmgr.Exists(storeID, objID); exists {
+			fsBuf = fsBuf[44+objSize:]
+			continue
+		}
+
 		objBuffer := bytes.NewBuffer(fsBuf[44 : 44+objSize])
 		if err := fsmgr.WriteRaw(storeID, objID, objBuffer); err != nil {
 			err := fmt.Errorf("Failed to write fs obj %s:%s : %v", storeID, objID, err)
@@ -541,15 +546,20 @@ func postCheckExistCB(rsp http.ResponseWriter, r *http.Request, existType checkE
 	}
 
 	var neededObjs []string
-	var ret bool
 	for i := 0; i < len(objIDList); i++ {
+		ret := false
+
 		if !utils.IsObjectIDValid(objIDList[i]) {
 			continue
 		}
 		if existType == checkFSExist {
-			ret, _ = fsmgr.Exists(storeID, objIDList[i])
+			if exists, err := fsmgr.Exists(storeID, objIDList[i]); err == nil && exists {
+				ret = true
+			}
 		} else if existType == checkBlockExist {
-			ret = blockmgr.Exists(storeID, objIDList[i])
+			if exists, err := blockmgr.Exists(storeID, objIDList[i]); err == nil && exists {
+				ret = true
+			}
 		}
 		if !ret {
 			neededObjs = append(neededObjs, objIDList[i])
@@ -621,6 +631,7 @@ func packFSCB(rsp http.ResponseWriter, r *http.Request) *appError {
 		}
 	}
 
+	rsp.Header().Set("Content-Type", "application/octet-stream")
 	rsp.Header().Set("Content-Length", strconv.Itoa(data.Len()))
 	rsp.WriteHeader(http.StatusOK)
 	rsp.Write(data.Bytes())
@@ -636,26 +647,28 @@ func headCommitsMultiCB(rsp http.ResponseWriter, r *http.Request) *appError {
 		return &appError{nil, "", http.StatusBadRequest}
 	}
 
-	var repoIDs strings.Builder
+	var placeholders strings.Builder
+	args := make([]any, len(repoIDList))
 	for i := 0; i < len(repoIDList); i++ {
 		if !utils.IsValidUUID(repoIDList[i]) {
 			return &appError{nil, "", http.StatusBadRequest}
 		}
 		if i == 0 {
-			repoIDs.WriteString(fmt.Sprintf("'%s'", repoIDList[i]))
+			placeholders.WriteString("?")
 		} else {
-			repoIDs.WriteString(fmt.Sprintf(",'%s'", repoIDList[i]))
+			placeholders.WriteString(",?")
 		}
+		args[i] = repoIDList[i]
 	}
 
 	sqlStr := fmt.Sprintf(
 		"SELECT repo_id, commit_id FROM Branch WHERE name='master' AND "+
 			"repo_id IN (%s) LOCK IN SHARE MODE",
-		repoIDs.String())
+		placeholders.String())
 
 	ctx, cancel := context.WithTimeout(context.Background(), option.DBOpTimeout)
 	defer cancel()
-	rows, err := seafileDB.QueryContext(ctx, sqlStr)
+	rows, err := seafileDB.QueryContext(ctx, sqlStr, args...)
 	if err != nil {
 		err := fmt.Errorf("Failed to get commit id: %v", err)
 		return &appError{err, "", http.StatusInternalServerError}
@@ -805,6 +818,10 @@ func putSendBlockCB(rsp http.ResponseWriter, r *http.Request) *appError {
 	if err != nil {
 		err := fmt.Errorf("Failed to get repo store id by repo id %s: %v", repoID, err)
 		return &appError{err, "", http.StatusInternalServerError}
+	}
+
+	if exists, err := blockmgr.Exists(storeID, blockID); err == nil && exists {
+		return nil
 	}
 
 	if err := blockmgr.Write(storeID, blockID, r.Body); err != nil {
@@ -964,6 +981,10 @@ func putCommitCB(rsp http.ResponseWriter, r *http.Request) *appError {
 		msg := "The repo id in commit does not match current repo id"
 		return &appError{nil, msg, http.StatusBadRequest}
 	}
+	if commit.CommitID != commitID {
+		msg := "The commit id in commit does not match current commit id"
+		return &appError{nil, msg, http.StatusBadRequest}
+	}
 
 	if err := commitmgr.Save(commit); err != nil {
 		err := fmt.Errorf("Failed to add commit %s: %v", commitID, err)
@@ -1111,7 +1132,7 @@ func checkBlocks(ctx context.Context, repo *repomgr.Repo, base, remote *commitmg
 	opt.Data = aux
 
 	trees := []string{base.RootID, remote.RootID}
-	if err := diff.DiffTrees(trees, opt); err != nil {
+	if err := diff.DiffTrees(len(trees), trees, opt); err != nil {
 		return "", err
 	}
 
@@ -1149,7 +1170,7 @@ func checkFileBlocks(ctx context.Context, baseDir string, files []*fsmgr.SeafDir
 		return err
 	}
 	for _, blkID := range file.BlkIDs {
-		if !blockmgr.Exists(aux.storeID, blkID) {
+		if exists, _ := blockmgr.Exists(aux.storeID, blkID); !exists {
 			aux.fileList = append(aux.fileList, file2.Name)
 			return nil
 		}
@@ -1195,7 +1216,7 @@ func checkDirCB(ctx context.Context, baseDir string, dirs []*fsmgr.SeafDirent, d
 
 func includeInvalidPath(baseCommit, newCommit *commitmgr.Commit) bool {
 	var results []*diff.DiffEntry
-	if err := diff.DiffCommits(baseCommit, newCommit, &results, true); err != nil {
+	if err := diff.DiffCommits(baseCommit, newCommit, &results, false); err != nil {
 		log.Infof("Failed to diff commits: %v", err)
 		return false
 	}
@@ -1326,7 +1347,7 @@ func validateToken(r *http.Request, repoID string, skipCache bool) (string, *app
 
 	email, err := repomgr.GetEmailByToken(repoID, token)
 	if err != nil {
-		log.Errorf("Failed to get email by token %s: %v", token, err)
+		log.Errorf("Failed to get email by token for repo %s: %v", repoID, err)
 		tokenCache.Delete(token)
 		return email, &appError{err, "", http.StatusInternalServerError}
 	}
@@ -1527,7 +1548,7 @@ func calculateSendObjectList(ctx context.Context, repo *repomgr.Repo, serverHead
 	}
 	trees := []string{masterHead.RootID, remoteHeadRoot}
 
-	if err := diff.DiffTrees(trees, opt); err != nil {
+	if err := diff.DiffTrees(len(trees), trees, opt); err != nil {
 		if info.isTimeout {
 			return nil, ErrTimeout
 		}

@@ -11,6 +11,7 @@ from seaserv import seafile_api
 from django.conf import settings
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
+from django.utils.html import strip_spaces_between_tags
 from django.utils.http import http_date
 from django.urls import reverse
 
@@ -19,13 +20,13 @@ from seahub.wiki2.models import Wiki2Publish, Wiki2Settings
 from seahub.utils import get_file_type_and_ext, render_permission_error
 from seahub.utils.file_types import SEADOC
 from seahub.auth.decorators import login_required
-from seahub.wiki2.utils import check_wiki_permission, get_wiki_config
+from seahub.wiki2.utils import (check_wiki_permission, get_wiki_config,
+                               WIKI_CONFIG_PATH, WIKI_CONFIG_FILE_NAME)
 from seahub.views import get_seadoc_file_uuid
-from seahub.utils import gen_file_get_url
 from seahub.utils.repo import get_repo_owner, is_repo_admin, list_user_admin_reops
 from seahub.settings import SEADOC_SERVER_URL
 from seahub.seadoc.utils import gen_seadoc_access_token
-from seahub.api2.endpoints.utils import sdoc_export_to_html
+from seahub.api2.endpoints.utils import sdoc_export_to_html, convert_file_token
 
 # Get an instance of a logger
 logger = logging.getLogger(__name__)
@@ -175,11 +176,23 @@ def wiki_publish_view(request, publish_url, page_id=None):
 
     file_path = ''
 
-    if page_id:
-        wiki_config = get_wiki_config(wiki.repo_id, '')
-        pages = wiki_config.get('pages', [])
-        page_info = next(filter(lambda t: t['id'] == page_id, pages), {})
-        file_path = page_info.get('path', '')
+    wiki_config = None
+    try:
+        wiki_config = get_wiki_config(wiki.repo_id, '', timeout=(3, 5))
+    except Exception as e:
+        logger.warning('Failed to read published wiki config %s: %s', wiki_id, e)
+
+    pages = wiki_config.get('pages', []) if wiki_config else []
+    page_info = next((page for page in pages if page['id'] == page_id), {})
+    file_path = page_info.get('path', '')
+
+    # Match the React viewer: it only opens pages when page navigation exists.
+    navigation = wiki_config.get('navigation', []) if wiki_config else []
+    page_navigation = [item for item in navigation if item.get('type') == 'page']
+    react_page = {}
+    if page_navigation:
+        react_page = page_info or next(
+            (page for page in pages if page['id'] == page_navigation[0].get('id')), {})
 
     is_page = False
     if file_path:
@@ -187,13 +200,23 @@ def wiki_publish_view(request, publish_url, page_id=None):
 
     latest_contributor = ''
     last_modified = 0
+    config_last_modified = 0
+    if wiki_config is not None:
+        try:
+            config_path = posixpath.join(WIKI_CONFIG_PATH, WIKI_CONFIG_FILE_NAME)
+            config_dirent = seafile_api.get_dirent_by_path(wiki.repo_id, config_path)
+            if config_dirent:
+                config_last_modified = config_dirent.mtime
+        except Exception as e:
+            logger.warning(e)
     file_type, ext = get_file_type_and_ext(posixpath.basename(file_path))
     repo = seafile_api.get_repo(wiki.repo_id)
     if is_page and file_type == SEADOC:
         try:
             dirent = seafile_api.get_dirent_by_path(wiki.repo_id, file_path)
             if dirent:
-                latest_contributor, last_modified = dirent.modifier, dirent.mtime
+                latest_contributor = dirent.modifier
+                last_modified = dirent.mtime
         except Exception as e:
             logger.warning(e)
 
@@ -215,20 +238,20 @@ def wiki_publish_view(request, publish_url, page_id=None):
         "seadoc_server_url": SEADOC_SERVER_URL,
         "permission": 'public',
         "publish_url": publish_url,
+        "wiki_repo_name": wiki.name,
+        "wiki_title": react_page.get('name', ''),
     }
 
-    if not wiki_publish.enable_server_render:
+    if not wiki_publish.enable_server_render or wiki_config is None:
         response = render(request, template_name, render_context)
-        response['Last-Modified'] = http_date(last_modified)
+        response['Last-Modified'] = http_date(max(last_modified, config_last_modified))
         return response
 
     # server-side rendering of sdoc → HTML
     try:
-        wiki_config = get_wiki_config(wiki.repo_id, '')
-        pages = wiki_config.get('pages', [])
         if not pages:
             response = render(request, template_name, render_context)
-            response['Last-Modified'] = http_date(last_modified)
+            response['Last-Modified'] = http_date(max(last_modified, config_last_modified))
             return response
 
         navigation = wiki_config.get('navigation', [])
@@ -327,16 +350,11 @@ def wiki_publish_view(request, publish_url, page_id=None):
             })
 
         file_id = seafile_api.get_file_id_by_path(wiki_id, file_path)
-        download_token = seafile_api.get_fileserver_access_token(wiki_id,
-                                                                 file_id,
-                                                                 'download',
-                                                                 '',
-                                                                 use_onetime=False)
         src_type = 'sdoc'
         dst_type = 'html'
         filename = os.path.basename(file_path)
         doc_uuid = get_seadoc_file_uuid(repo, file_path)
-        download_url = gen_file_get_url(download_token, filename)
+        file_token = convert_file_token(wiki_id, file_id, filename, '', doc_uuid)
 
         def get_page_id_name_dict(wiki_config):
             page_id_name_dict = {}
@@ -346,12 +364,12 @@ def wiki_publish_view(request, publish_url, page_id=None):
 
         page_id_name_dict = get_page_id_name_dict(wiki_config)
         html_resp = sdoc_export_to_html(file_path, '', doc_uuid,
-                                        download_url, src_type, dst_type,
+                                        file_token, src_type, dst_type,
                                         publish_url, page_id_name_dict)
         if not html_resp.ok:
             raise ValueError('converter returned non-success status {}'.format(html_resp.status_code))
 
-        wiki_html = html_resp.content.decode('utf-8')
+        wiki_html = strip_spaces_between_tags(html_resp.content.decode('utf-8').strip())
         template_name = 'wiki/wiki_publish_ssr.html'
         render_context.update({
             "wiki_repo_name": wiki.name,
@@ -364,12 +382,14 @@ def wiki_publish_view(request, publish_url, page_id=None):
             "wiki_pages_json": json.dumps(wiki_pages),
         })
         response = render(request, template_name, render_context)
-        response['Last-Modified'] = http_date(last_modified)
+        response['Last-Modified'] = http_date(max(last_modified, config_last_modified))
         return response
     except Exception as e:
         logger.warning('SSR fallback for published wiki %s: %s', wiki_id, e)
+        template_name = 'wiki/wiki_publish.html'
+        render_context['wiki_title'] = react_page.get('name', '')
         response = render(request, template_name, render_context)
-        response['Last-Modified'] = http_date(last_modified)
+        response['Last-Modified'] = http_date(max(last_modified, config_last_modified))
         return response
 
 

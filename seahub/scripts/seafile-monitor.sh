@@ -94,7 +94,23 @@ function set_env_config () {
 # log function
 function log() {
     local time=$(date +"%F %T")
-    echo "[$time] $1 "
+    if [[ ${SEAFILE_LOG_TO_STDOUT} = "true" || ${MONITOR_LOG_FD_OPEN} != "true" ]]; then
+        echo "[$time] $1 "
+    else
+        echo "[$time] $1 " >&3
+    fi
+}
+
+function reopen_monitor_log() {
+    [[ ${SEAFILE_LOG_TO_STDOUT} = "true" ]] && return
+
+    exec 3>&-
+    if exec 3>>"${TOPDIR}/logs/seafile-monitor.log"; then
+        MONITOR_LOG_FD_OPEN=true
+    else
+        MONITOR_LOG_FD_OPEN=false
+        echo "Failed to reopen ${TOPDIR}/logs/seafile-monitor.log" >&2
+    fi
 }
 
 # check process number
@@ -105,8 +121,8 @@ function check_process() {
         return 0
     fi
 
-    process_num=$(ps -ef | grep "$1" | grep -v "grep" | wc -l)
-    echo $process_num
+    process_num=$(pgrep -fc "$1" || true)
+    echo ${process_num:-0}
 }
 
 # start
@@ -206,6 +222,16 @@ function monitor_seafdav() {
 set_file_config
 
 set_env_config;
+
+if [[ ${SEAFILE_LOG_TO_STDOUT} != "true" ]]; then
+    MONITOR_LOG_FD_OPEN=false
+    reopen_monitor_log
+    trap reopen_monitor_log USR1
+fi
+
+if [[ ${SEAFILE_LOG_TO_STDOUT} != "true" ]]; then
+    exec >/dev/null 2>&1
+fi
 
 log "Start Monitor"
 

@@ -1,7 +1,7 @@
 import React from 'react';
-import dayjs from 'dayjs';
 import toaster from '@/components/toast';
 import { gettext } from '@/utils/constants';
+import dayjs from '@/utils/dayjs';
 import EventBus from '../utils/event-bus';
 
 class TipMessage extends React.Component {
@@ -13,6 +13,7 @@ class TipMessage extends React.Component {
       lastSavedAt: '',
     };
     this.saveTimer = null;
+    this.isTokenExpired = false;
   }
 
   componentDidMount() {
@@ -71,6 +72,8 @@ class TipMessage extends React.Component {
   };
 
   onTokenExpiredError = (msg) => {
+    if (this.isTokenExpired) return;
+    this.isTokenExpired = true;
     const copyright = 'Token expired. Please refresh the page.';
     const message = gettext(copyright);
     toaster.closeAll();
@@ -78,19 +81,22 @@ class TipMessage extends React.Component {
   };
 
   onPendingOpExceedLimit = () => {
+    if (this.isTokenExpired) return;
     toaster.closeAll();
-    const copyright = 'There are multiple operations not synced to the server. Please check your network.';
+    const copyright = 'Your changes are still syncing. Please wait a moment and try again when this message disappears.';
     const message = gettext(copyright);
     toaster.warning(message, { duration: 5 });
   };
 
   onDisconnect = () => {
+    if (this.isTokenExpired) return;
     const copyright = 'Server is not connected. Operation will be sent to server later.';
     const message = gettext(copyright);
     toaster.warning(message, { hasCloseButton: true, duration: null });
   };
 
   onReconnectError = () => {
+    if (this.isTokenExpired) return;
     if (!this.isConnectError) {
       this.isConnectError = true;
       const copyright = 'Server is disconnected. Reconnecting...';
@@ -101,6 +107,7 @@ class TipMessage extends React.Component {
   };
 
   onReconnect = () => {
+    if (this.isTokenExpired) return;
     this.isConnectError = false;
     const copyright = 'Server is reconnected.';
     const message = gettext(copyright);

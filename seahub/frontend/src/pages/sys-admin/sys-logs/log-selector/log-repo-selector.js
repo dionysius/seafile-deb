@@ -1,8 +1,9 @@
 import React, { Component } from 'react';
 import { Input, Popover } from 'reactstrap';
+import { uniqueId } from 'lodash-es';
 import PropTypes from 'prop-types';
 import Icon from '@/components/icon';
-import SearchEmptyTip from '@/components/search-empty-tip';
+import OpIcon from '@/components/op-icon';
 import toaster from '@/components/toast';
 import { gettext } from '@/utils/constants';
 import { Utils } from '@/utils/utils';
@@ -28,6 +29,24 @@ class LogRepoSelector extends Component {
       searchResults: []
     };
     this.finalValue = '';
+    this.searchRequestId = 0;
+    this.selectorId = uniqueId('log-repo-selector-');
+  }
+
+  componentDidUpdate(prevProps) {
+    if (prevProps.isOpen && !this.props.isOpen) {
+      this.finalValue = '';
+      this.searchRequestId++;
+      this.setState({
+        query: '',
+        searchResults: [],
+        isLoading: false
+      });
+    }
+  }
+
+  componentWillUnmount() {
+    this.searchRequestId++;
   }
 
   onQueryChange = (e) => {
@@ -36,19 +55,28 @@ class LogRepoSelector extends Component {
     this.searchRepos(value);
   };
 
+  clearQuery = (e) => {
+    e.stopPropagation();
+    this.setState({ query: '' }, () => this.searchInput.focus());
+    this.searchRepos('');
+  };
+
   searchRepos = (value) => {
     this.finalValue = value;
+    const searchRequestId = ++this.searchRequestId;
     if (value.length > 0) {
       this.setState({ isLoading: true });
       setTimeout(() => {
-        if (this.finalValue === value) {
+        if (this.finalValue === value && this.searchRequestId === searchRequestId) {
           this.props.searchReposFunc(value).then((res) => {
+            if (this.finalValue !== value || this.searchRequestId !== searchRequestId) return;
             const repos = res.data.repo_list || res.data.repos || [];
             this.setState({
               searchResults: repos,
               isLoading: false
             });
           }).catch(error => {
+            if (this.finalValue !== value || this.searchRequestId !== searchRequestId) return;
             this.setState({ isLoading: false });
             let errMessage = Utils.getErrorMsg(error);
             toaster.danger(errMessage);
@@ -56,7 +84,7 @@ class LogRepoSelector extends Component {
         }
       }, 500);
     } else {
-      this.setState({ searchResults: [] });
+      this.setState({ searchResults: [], isLoading: false });
     }
   };
 
@@ -74,7 +102,7 @@ class LogRepoSelector extends Component {
       <>
         <span id="log-repo-selector-trigger">
           <span
-            className="cur-activity-modifiers d-inline-block p-2 rounded"
+            className="cur-activity-modifiers"
             onClick={onToggle}
             aria-label={gettext('Toggle repo selector')}
             role="button"
@@ -86,7 +114,7 @@ class LogRepoSelector extends Component {
                 <span className="d-inline-block ml-1">{selectedItems.map(item => item.name).join(', ')}</span>
               </>
             ) : gettext('Libraries')}
-            <Icon symbol="down" className="ml-2 toggle-icon" />
+            <Icon symbol="down" className="ml-1 toggle-icon" />
           </span>
         </span>
         <Popover
@@ -98,49 +126,67 @@ class LogRepoSelector extends Component {
           fade={false}
           trigger="legacy"
           popperClassName="activity-user-selector-popover"
+          innerClassName="activity-user-selector-content"
         >
-          <ul className="activity-selected-modifiers px-3 py-1 list-unstyled">
+          <ul className="activity-selected-modifiers">
             {selectedItems.map((item, index) => (
               <li key={index} className="activity-selected-modifier">
                 <i className="fas fa-folder"></i>
-                <span className="activity-user-name ml-2">{item.name}</span>
-                <span className="unselect-activity-user ml-2" onClick={(e) => { this.toggleSelectItem(e, item); }}>
-                  <Icon symbol="close" />
-                </span>
+                <span className="activity-user-name" title={item.name}>{item.name}</span>
+                <OpIcon
+                  id={`${this.selectorId}-remove-${index}`}
+                  symbol="close"
+                  className="unselect-activity-user"
+                  tooltip={gettext('Remove')}
+                  op={(e) => { this.toggleSelectItem(e, item); }}
+                />
               </li>
             ))}
           </ul>
-          <div className="px-3 pt-3">
+          <div className="activity-user-selector-search">
             <Input
               type="text"
+              className="activity-user-selector-input"
+              innerRef={ref => this.searchInput = ref}
               placeholder={gettext('Find libraries')}
               value={query}
               onChange={this.onQueryChange}
             />
+            {query && (
+              <OpIcon
+                id={`${this.selectorId}-clear`}
+                symbol="close"
+                className="activity-user-selector-clear"
+                tooltip={gettext('Clear')}
+                op={this.clearQuery}
+              />
+            )}
           </div>
-          <ul className={`activity-user-list list-unstyled o-auto ${!isLoading && displayItems.length > 0 ? 'p-3' : ''}`}>
-            {isLoading ? (
-              <li className="activity-user-loading">{gettext('Loading...')}</li>
-            ) : displayItems.length === 0 ? (
-              <li><SearchEmptyTip text={query ? gettext('Library not found') : gettext('Enter characters to start searching')} /></li>
-            ) : (
-              displayItems.map((item, index) => {
+          {isLoading ? (
+            <div className="activity-user-loading">{gettext('Loading...')}</div>
+          ) : displayItems.length === 0 ? (
+            <div className="activity-user-selector-empty" role="status">
+              {query.trim() ? gettext('Library not found') : gettext('Enter characters to start searching')}
+            </div>
+          ) : (
+            <ul className="activity-user-list">
+              {displayItems.map((item, index) => {
                 const isSelected = selectedItems.some(selected => selected.id === item.id);
                 return (
                   <li key={index}
-                    className="activity-user-item h-6 p-1 rounded d-flex justify-content-between align-items-center"
+                    className="activity-user-item d-flex justify-content-between align-items-center"
                     onClick={(e) => { this.toggleSelectItem(e, item); }}
                   >
                     <span className="avatar-name-wrapper">
                       <i className="fas fa-folder"></i>
-                      <span className="activity-user-name ml-2">{item.name}</span>
+                      <span className="activity-user-name" title={item.name}>{item.name}</span>
                     </span>
-                    {isSelected && <Icon symbol="check" className="text-gray font-weight-bold" />}
+                    {isSelected && <Icon symbol="check" className="activity-user-selector-check" />}
                   </li>
                 );
-              })
-            )}
-          </ul>
+              })}
+            </ul>
+          )}
         </Popover>
       </>
     );

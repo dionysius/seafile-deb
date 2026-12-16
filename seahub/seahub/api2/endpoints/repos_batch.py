@@ -125,10 +125,18 @@ class ReposBatchView(APIView):
         # filter out invalid repo id
         for repo_id in repo_id_list:
 
-            if not seafile_api.get_repo(repo_id):
+            repo = seafile_api.get_repo(repo_id)
+            if not repo:
                 result['failed'].append({
                     'repo_id': repo_id,
                     'error_msg': 'Library %s not found.' % repo_id
+                })
+                continue
+
+            if operation == 'share' and repo.is_virtual:
+                result['failed'].append({
+                    'repo_id': repo_id,
+                    'error_msg': 'Virtual libraries cannot be shared.'
                 })
                 continue
 
@@ -198,7 +206,7 @@ class ReposBatchView(APIView):
                     if self.has_shared_to_user(request, repo_id, to_username):
                         result['failed'].append({
                             'repo_id': repo_id,
-                            'error_msg': 'This item has been shared to %s.' % to_username
+                            'error_msg': 'This item has been shared with %s.' % to_username
                             })
                         continue
 
@@ -267,7 +275,7 @@ class ReposBatchView(APIView):
                     if self.has_shared_to_group(request, repo_id, to_group_id):
                         result['failed'].append({
                             'repo_id': repo_id,
-                            'error_msg': 'This item has been shared to %s.' % group_name
+                            'error_msg': 'This item has been shared with %s.' % group_name
                             })
                         continue
 
@@ -330,7 +338,7 @@ class ReposBatchView(APIView):
                     if not self.has_shared_to_user(request, repo_id, to_username):
                         result['failed'].append({
                             'repo_id': repo_id,
-                            'error_msg': 'This item has not been shared to %s.' % to_username
+                            'error_msg': 'This item has not been shared with %s.' % to_username
                             })
                         continue
 
@@ -389,7 +397,7 @@ class ReposBatchView(APIView):
                     if not self.has_shared_to_group(request, repo_id, to_group_id):
                         result['failed'].append({
                             'repo_id': repo_id,
-                            'error_msg': 'This item has not been shared to %s.' % group_name
+                            'error_msg': 'This item has not been shared with %s.' % group_name
                         })
                         continue
 
@@ -1185,6 +1193,10 @@ class ReposAsyncBatchCopyItemView(APIView):
             error_msg = 'Internal Server Error'
             return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
 
+        if not res:
+            error_msg = 'Internal Server Error'
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
+
         result = {}
         result['task_id'] = res.task_id if res.background else ''
 
@@ -1328,6 +1340,10 @@ class ReposAsyncBatchMoveItemView(APIView):
                                         need_progress=1, synchronous=0)
         except Exception as e:
             logger.error(e)
+            error_msg = 'Internal Server Error'
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
+
+        if not res:
             error_msg = 'Internal Server Error'
             return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
 

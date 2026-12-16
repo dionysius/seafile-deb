@@ -22,6 +22,10 @@ class SocketClient {
     this.socket.on('connect', this.onConnected);
     this.socket.on('disconnect', this.onDisconnected);
     this.socket.on('connect_error', this.onConnectError);
+    this.socket.on('token-expired', () => {
+      const socketManager = SocketManager.getInstance();
+      socketManager.dispatchConnectState('token_expired');
+    });
 
     this.socket.on('init-room', this.onInitRoom);
     this.socket.on('room-user-change', this.onRoomUserChanged);
@@ -51,20 +55,23 @@ class SocketClient {
   };
 
   onDisconnected = (data) => {
-    if (data === 'ping timeout') {
-      clientDebug('Disconnected due to ping timeout, trying to reconnect...');
-      this.socket.connect();
-      return;
-    }
-
     clientDebug('disconnect message: %s', data);
     const socketManager = SocketManager.getInstance();
     socketManager.dispatchConnectState('disconnect');
+
+    if (data === 'ping timeout') {
+      clientDebug('Disconnected due to ping timeout, trying to reconnect...');
+      this.socket.connect();
+    }
   };
 
-  onConnectError = () => {
+  onConnectError = (error) => {
     clientDebug('connect_error.');
     const socketManager = SocketManager.getInstance();
+    if (error.data?.code === 'token_expired' || error.message === 'jwt expired') {
+      socketManager.dispatchConnectState('token_expired');
+      return;
+    }
     socketManager.dispatchConnectState('connect_error');
   };
 
@@ -118,13 +125,7 @@ class SocketClient {
       return acc;
     }, []);
 
-    for (const syncableElement of syncableElements) {
-      this.broadcastedElementVersions.set(
-        syncableElement.id,
-        syncableElement.version,
-      );
-    }
-
+    const elementVersions = syncableElements.map(({ id, version }) => [id, version]);
     this.queueFileUpload();
 
     const payload = {
@@ -133,6 +134,13 @@ class SocketClient {
     };
     const params = this.getParams(payload);
     this.socket.emit('elements-updated', params, (result) => {
+      // Failed sends must remain eligible for conflict and disconnect retries.
+      if (result?.success && Number.isFinite(result.version)) {
+        for (const [id, elementVersion] of elementVersions) {
+          const previousVersion = this.broadcastedElementVersions.get(id) || 0;
+          this.broadcastedElementVersions.set(id, Math.max(previousVersion, elementVersion));
+        }
+      }
       callback && callback(result);
     });
   };

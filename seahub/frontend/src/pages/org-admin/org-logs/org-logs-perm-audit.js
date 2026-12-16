@@ -1,14 +1,12 @@
 import React, { Component } from 'react';
-import dayjs from 'dayjs';
 import PropTypes from 'prop-types';
 import { orgAdminAPI } from '@/api/org-admin-api';
 import CustomDropdown from '@/components/dropdown';
 import toaster from '@/components/toast';
 import OrgLogsFilePermEvent from '@/models/org-logs-perm-audit';
-import { siteRoot, gettext, lang } from '@/utils/constants';
+import { siteRoot, gettext } from '@/utils/constants';
+import dayjs from '@/utils/dayjs';
 import { Utils } from '@/utils/utils';
-
-dayjs.locale(lang);
 
 class OrgLogsFileUpdate extends Component {
 
@@ -76,8 +74,8 @@ class OrgLogsFileUpdate extends Component {
         <table>
           <thead>
             <tr>
-              <th width="18%">{gettext('Share From')}</th>
-              <th width="15%">{gettext('Share To')}</th>
+              <th width="18%">{gettext('Share from')}</th>
+              <th width="15%">{gettext('Share with')}</th>
               <th width="8%">{gettext('Actions')}</th>
               <th width="13%">{gettext('Permission')}</th>
               <th width="15%">{gettext('Library')}</th>

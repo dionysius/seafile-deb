@@ -70,6 +70,14 @@ class SidePanel extends PureComponent {
     }
   }
 
+  componentDidUpdate(prevProps) {
+    const { isLoading, config } = this.props;
+    if (prevProps.isLoading && !isLoading && prevProps.config !== config &&
+        wikiPermission === 'rw' && config.navigation.length === 0) {
+      this.handleAddNewPage();
+    }
+  }
+
   componentWillUnmount() {
     this.unsubscribeLibraryToggle();
   }
@@ -82,6 +90,7 @@ class SidePanel extends PureComponent {
     config.pages.splice(index, 1);
     wikiAPI.deleteWiki2Page(wikiId, pageId).then((res) => {
       if (res.data.success === true) {
+        PageUtils.deletePage(navigation, pageId);
         this.props.updateWikiConfig(config);
         toaster.success(
           <span>
@@ -154,7 +163,9 @@ class SidePanel extends PureComponent {
       this.setState({
         isShowImportPageDialog: false
       });
-      toaster.danger(gettext('Failed to import page'));
+      const errorMessage = Utils.getErrorMsg(err);
+      toaster.danger(errorMessage && errorMessage !== gettext('Error')
+        ? errorMessage : gettext('Failed to import page'));
     });
   };
 
@@ -165,6 +176,19 @@ class SidePanel extends PureComponent {
     this.setState({
       isShowImportPageDialog: true
     });
+    if (file.name.toLowerCase().endsWith('.sdoczip')) {
+      wikiAPI.importWiki2SdocPage(wikiId, from_page_id, file).then(res => {
+        const { page_id, name, path, docUuid } = res.data;
+        const page = new Page({ id: page_id, name, icon: '', path, docUuid });
+        this.setState({ isShowImportPageDialog: false });
+        this.addPage(page, from_page_id, successCallback, errorCallback, jumpToNewPage);
+      }).catch(error => {
+        this.setState({ isShowImportPageDialog: false });
+        toaster.danger(Utils.getErrorMsg(error));
+        errorCallback && errorCallback();
+      });
+      return;
+    }
     wikiAPI.importWiki2Page(wikiId, from_page_id, file).then(res => {
       const { page_id, name, path, docUuid } = res.data;
       task_id = res.data.task_id;
@@ -183,6 +207,7 @@ class SidePanel extends PureComponent {
         this.queryImportPageStatus(task_id, 'import', newPage, from_page_id);
       }
     }).catch((error) => {
+      this.setState({ isShowImportPageDialog: false });
       let errMessage = Utils.getErrorMsg(error);
       toaster.danger(errMessage);
       errorCallback && errorCallback();

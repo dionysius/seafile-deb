@@ -1,5 +1,6 @@
 # Copyright (c) 2012-2017 Seafile Ltd.
 import os
+import re
 import jwt
 import json
 import logging
@@ -28,7 +29,8 @@ from seaserv import seafile_api
 
 
 from seahub.onlyoffice.settings import VERIFY_ONLYOFFICE_CERTIFICATE, \
-        ONLYOFFICE_JWT_SECRET, ONLYOFFICE_FILE_EXTENSION
+        ONLYOFFICE_JWT_SECRET, ONLYOFFICE_JWT_HEADER, ONLYOFFICE_FILE_EXTENSION, \
+        ONLYOFFICE_APIJS_URL
 from seahub.onlyoffice.utils import get_onlyoffice_dict, get_doc_key_by_repo_id_file_path
 from seahub.onlyoffice.utils import delete_doc_key, get_file_info_by_doc_key
 from seahub.onlyoffice.converter_utils import get_file_name_without_ext, \
@@ -43,6 +45,98 @@ from seahub.views import check_folder_permission
 
 # Get an instance of a logger
 logger = logging.getLogger('onlyoffice')
+
+
+def get_safe_onlyoffice_callback_url(url):
+    """Return a callback URL constrained to the ONLYOFFICE server origin.
+
+    ONLYOFFICE supplies the document content URL in the callback. Rebuild the
+    URL with the scheme and netloc from ONLYOFFICE_APIJS_URL so a forged or
+    compromised callback cannot make Seahub request an arbitrary host.
+    """
+    if not isinstance(url, str) or not url:
+        return None
+
+    api_url = urllib.parse.urlparse(ONLYOFFICE_APIJS_URL or '')
+    if api_url.scheme not in ('http', 'https') or not api_url.hostname:
+        return None
+    if api_url.username or api_url.password:
+        return None
+
+    origin_pattern = re.escape('{}://{}'.format(api_url.scheme, api_url.netloc))
+    if not re.fullmatch(origin_pattern + r'/[^\s]*', url, re.IGNORECASE):
+        return None
+
+    try:
+        parsed = urllib.parse.urlparse(url)
+        parsed_port = parsed.port or (443 if parsed.scheme == 'https' else 80)
+        api_port = api_url.port or (443 if api_url.scheme == 'https' else 80)
+    except ValueError:
+        return None
+
+    if parsed.scheme not in ('http', 'https') or parsed.scheme != api_url.scheme:
+        return None
+    if not parsed.hostname or parsed.username or parsed.password:
+        return None
+    if parsed.hostname.lower() != api_url.hostname.lower() or parsed_port != api_port:
+        return None
+
+    return urllib.parse.urlunparse((api_url.scheme, api_url.netloc,
+                                    parsed.path or '/', parsed.params,
+                                    parsed.query, ''))
+
+
+def get_verified_callback_payload(request, body_data):
+    """Get signed callback parameters, or legacy body parameters without a secret.
+
+    The document server signs the callback parameters with ONLYOFFICE_JWT_SECRET
+    and sends the token in the request body, or in the ONLYOFFICE_JWT_HEADER
+    header. The token is the only trusted source of the parameters: when the
+    token in body is enabled the document server sends a body that carries
+    nothing but the token.
+
+    When a secret is configured, return the decoded token payload or None on
+    authentication failure. Without a secret, preserve the legacy body format.
+
+    https://api.onlyoffice.com/docs/docs-api/additional-api/signature/request
+    https://api.onlyoffice.com/docs/docs-api/get-started/how-it-works/security
+    https://api.onlyoffice.com/docs/docs-api/additional-api/signature/request/token-in-body
+    """
+    if not isinstance(body_data, dict):
+        return None
+
+    if not ONLYOFFICE_JWT_SECRET:
+        return body_data
+
+    token = body_data.get('token') or ''
+    if not token:
+        authorization = request.headers.get(ONLYOFFICE_JWT_HEADER, '')
+        if authorization.lower().startswith('bearer '):
+            token = authorization.split(' ', 1)[1].strip()
+
+    if not token:
+        logger.error('[OnlyOffice] Callback request has no JWT.')
+        return None
+
+    try:
+        payload = jwt.decode(token, ONLYOFFICE_JWT_SECRET, algorithms=['HS256'])
+    except Exception as e:
+        logger.error('[OnlyOffice] Failed to verify callback JWT: {}'.format(e))
+        return None
+
+    if not isinstance(payload, dict):
+        logger.error('[OnlyOffice] Callback JWT payload is not an object.')
+        return None
+
+    # A token sent in a header wraps the callback parameters in a "payload" field.
+    if isinstance(payload.get('payload'), dict):
+        payload = payload['payload']
+
+    if not payload.get('key'):
+        logger.error('[OnlyOffice] Callback JWT has no document key.')
+        return None
+
+    return payload
 
 
 @csrf_exempt
@@ -104,7 +198,13 @@ def onlyoffice_editor_callback(request):
     #
     # Status 6 (7) is received when the force saving request is performed.
 
-    post_data = json.loads(request.body)
+    body_data = json.loads(request.body)
+
+    # With JWT enabled, use only signed parameters; otherwise keep legacy callbacks.
+    post_data = get_verified_callback_payload(request, body_data)
+    if not post_data:
+        return HttpResponse('{"error": 1}')
+
     status = int(post_data.get('status', -1))
 
     # get doc key and file basic info from database
@@ -143,6 +243,12 @@ def onlyoffice_editor_callback(request):
 
         return HttpResponse('{"error": 0}')
 
+    if status in (3, 7):
+        operation = 'force saving' if status == 7 else 'saving'
+        logger.warning('status {}: OnlyOffice reported an error while {}; doc_key {}.'
+                       .format(status, operation, doc_key))
+        return HttpResponse('{"error": 1}')
+
     if status not in (2, 4, 6):
         logger.error('status {}: invalid status; doc_key {}.'.format(status, doc_key))
         return HttpResponse('{"error": 1}')
@@ -157,7 +263,15 @@ def onlyoffice_editor_callback(request):
         # Defines the link to the edited document to be saved with the document storage service.
         # The link is present when the status value is equal to 2 or 3 only.
         url = post_data.get('url')
-        onlyoffice_resp = requests.get(url, verify=VERIFY_ONLYOFFICE_CERTIFICATE)
+        safe_url = get_safe_onlyoffice_callback_url(url)
+        if not safe_url:
+            logger.error('[OnlyOffice] Invalid callback url: {}'.format(url))
+            return HttpResponse('{"error": 1}')
+        try:
+            onlyoffice_resp = requests.get(safe_url, verify=VERIFY_ONLYOFFICE_CERTIFICATE)
+        except requests.exceptions.RequestException as e:
+            logger.error('[OnlyOffice] Failed to get file content: {}'.format(e))
+            return HttpResponse('{"error": 1}')
         if not onlyoffice_resp:
             logger.error('[OnlyOffice] No response from file content url.')
             return HttpResponse('{"error": 1}')
@@ -178,12 +292,17 @@ def onlyoffice_editor_callback(request):
 
         # update file
         update_url = gen_inner_file_upload_url('update-api', update_token)
-        resp = requests.post(update_url, files=files, data=data)
+        try:
+            resp = requests.post(update_url, files=files, data=data)
+        except requests.exceptions.RequestException as e:
+            logger.error('[OnlyOffice] Failed to update file: {}'.format(e))
+            return HttpResponse('{"error": 1}')
         if resp.status_code != 200:
             logger.error('update_url: {}'.format(update_url))
             logger.error('repo_id: {}, file_path: {}, content size: {}'.format(
                 repo_id, file_path, len(onlyoffice_resp.content)))
             logger.error('response: {}'.format(resp.__dict__))
+            return HttpResponse('{"error": 1}')
 
         # 2 - document is ready for saving,
         if status == 2:
@@ -299,8 +418,10 @@ class OnlyofficeConvert(APIView):
         if resp.status_code != 200:
             logger.error('upload_url: {}'.format(upload_url))
             logger.error('content size: {}'.format(len(onlyoffice_resp.content)))
-            logger.error('parameter parent_dir: {}'.format(files['parent_dir']))
+            logger.error('parameter parent_dir: {}'.format(parent_dir))
             logger.error('response: {}'.format(resp.__dict__))
+            error_msg = 'Internal Server Error'
+            return api_error(500, error_msg)
 
         result = {}
         result['parent_dir'] = parent_dir

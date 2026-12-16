@@ -8,11 +8,9 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	_ "github.com/go-sql-driver/mysql"
@@ -23,11 +21,10 @@ import (
 )
 
 var configDir string
-var logFile, absLogFile string
+var logFile string
 var privateKey string
 var host string
 var port uint32
-var logFp *os.File
 
 var ccnetDB *sql.DB
 
@@ -53,9 +50,9 @@ func loadNotifConfig() {
 
 	port = 8083
 	if os.Getenv("NOTIFICATION_SERVER_PORT") != "" {
-		i, err := strconv.Atoi(os.Getenv("NOTIFICATION_SERVER_PORT"))
-		if err == nil {
-			port = uint32(i)
+		p, err := strconv.ParseUint(os.Getenv("NOTIFICATION_SERVER_PORT"), 10, 16)
+		if err == nil && p > 0 {
+			port = uint32(p)
 		}
 	}
 
@@ -124,8 +121,8 @@ func loadDBOptionFromEnv() (*DBOption, error) {
 	port := 3306
 	portStr := os.Getenv("SEAFILE_MYSQL_DB_PORT")
 	if portStr != "" {
-		p, _ := strconv.ParseUint(portStr, 10, 32)
-		if p > 0 {
+		p, err := strconv.ParseUint(portStr, 10, 16)
+		if err == nil && p > 0 {
 			port = int(p)
 		}
 	}
@@ -168,31 +165,20 @@ func main() {
 		log.Fatalf("config directory %s doesn't exist: %v.", configDir, err)
 	}
 
-	if logToStdout {
-		// Use default output (StdOut)
-	} else if logFile == "" {
-		absLogFile = filepath.Join(configDir, "notification-server.log")
-		fp, err := os.OpenFile(absLogFile, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0644)
-		if err != nil {
-			log.Fatalf("Failed to open or create log file: %v", err)
+	if !logToStdout && logFile != "-" {
+		path := logFile
+		if path == "" {
+			path = filepath.Join(configDir, "notification-server.log")
 		}
-		logFp = fp
-		log.SetOutput(fp)
-	} else if logFile != "-" {
-		absLogFile, err = filepath.Abs(logFile)
+		path, err := filepath.Abs(path)
 		if err != nil {
 			log.Fatalf("Failed to convert log file path to absolute path: %v", err)
 		}
-		fp, err := os.OpenFile(absLogFile, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0644)
+		writer, err := startDailyLog(path, os.Stderr)
 		if err != nil {
-			log.Fatalf("Failed to open or create log file: %v", err)
+			log.Fatalf("Failed to open log %s: %v", path, err)
 		}
-		logFp = fp
-		log.SetOutput(fp)
-	}
-
-	if absLogFile != "" && !logToStdout {
-		Dup(int(logFp.Fd()), int(os.Stderr.Fd()))
+		log.SetOutput(writer)
 	}
 
 	if err := loadJwtPrivateKey(); err != nil {
@@ -203,8 +189,6 @@ func main() {
 	loadCcnetDB()
 
 	Init()
-
-	go handleUser1Signal()
 
 	router := newHTTPRouter()
 
@@ -227,33 +211,6 @@ func loadJwtPrivateKey() error {
 	}
 
 	return nil
-}
-
-func handleUser1Signal() {
-	signalChan := make(chan os.Signal, 1)
-	signal.Notify(signalChan, syscall.SIGUSR1)
-
-	for {
-		<-signalChan
-		logRotate()
-	}
-}
-
-func logRotate() {
-	if logToStdout {
-		return
-	}
-	fp, err := os.OpenFile(absLogFile, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0644)
-	if err != nil {
-		log.Fatalf("Failed to reopen notification log: %v", err)
-	}
-	log.SetOutput(fp)
-	if logFp != nil {
-		logFp.Close()
-		logFp = fp
-	}
-
-	Dup(int(logFp.Fd()), int(os.Stderr.Fd()))
 }
 
 func newHTTPRouter() *mux.Router {

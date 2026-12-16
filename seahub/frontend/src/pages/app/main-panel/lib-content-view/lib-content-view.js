@@ -5,23 +5,16 @@ import MediaQuery from 'react-responsive';
 import { Modal } from 'reactstrap';
 import { navigate } from '@gatsbyjs/reach-router';
 import classnames from 'classnames';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
 import Cookies from 'js-cookie';
 import PropTypes from 'prop-types';
+import metadataAPI from '@/api/metadata-api';
 import { seafileAPI } from '@/api/seafile-api';
-import CurDirPath from '@/components/cur-dir-path';
-import DirTool from '@/components/cur-dir-path/dir-tool';
 import CopyMoveDirentProgressDialog from '@/components/dialog/copy-move-dirent-progress-dialog';
 import DeleteFolderDialog from '@/components/dialog/delete-folder-dialog';
 import LibDecryptDialog from '@/components/dialog/lib-decrypt-dialog';
-import Detail from '@/components/dirent-detail';
-import EventBus, { EVENT_BUS_TYPE, eventBus } from '@/components/event-bus';
 import FileUploader from '@/components/file-uploader/file-uploader';
 import ModalPortal from '@/components/modal-portal';
 import toaster from '@/components/toast';
-import SelectedDirentsToolbar from '@/components/toolbar/selected-dirents-toolbar';
-import ViewToolbar from '@/components/toolbar/view-toolbar';
 import treeHelper from '@/components/tree-view/tree-helper';
 import TreeNode from '@/components/tree-view/tree-node';
 import { PRIVATE_FILE_TYPE, DIRENT_DETAIL_SHOW_KEY, TREE_PANEL_STATE_KEY, RECENTLY_USED_LIST_KEY } from '@/constants';
@@ -34,6 +27,7 @@ import {
   DIR_TABLE_DEFAULT_METADATA_COLUMNS,
   getDirTableRowHeightKey
 } from '@/constants/dir-column-config';
+import { EVENT_BUS_TYPE } from '@/constants/event-bus-type';
 import {
   LIST_MODE,
   TABLE_MODE,
@@ -45,10 +39,14 @@ import {
   TRASH_MODE,
   CHAT_MODE
 } from '@/constants/view-mode';
+import CurDirPath from '@/features/library-view/cur-dir-path';
+import DirTool from '@/features/library-view/cur-dir-path/dir-tool';
 import DirColumnView from '@/features/library-view/dir-column-view';
 import { getDirTableColumnOrder, setDirTableColumnOrder } from '@/features/library-view/dir-table-view/columns';
-import metadataAPI from '@/features/metadata/api';
-import { EVENT_BUS_TYPE as METADATA_EVENT_BUS_TYPE, ROW_HEIGHT } from '@/features/metadata/constants';
+import Detail from '@/features/library-view/dirent-detail';
+import SelectedDirentsToolbar from '@/features/library-view/toolbar/selected-dirents-toolbar';
+import ViewToolbar from '@/features/library-view/toolbar/view-toolbar';
+import { ROW_HEIGHT } from '@/features/metadata/constants';
 import { PRIVATE_COLUMN_KEY } from '@/features/metadata/constants/column/private';
 import { MetadataProvider } from '@/features/metadata/hooks/metadata';
 import { MetadataMiddlewareProvider } from '@/features/metadata/hooks/metadata-middleware';
@@ -56,6 +54,7 @@ import Column from '@/features/metadata/model/column';
 import { normalizeColumns } from '@/features/metadata/utils/column';
 import { FileOperationsProvider, MetadataStatusProvider } from '@/hooks';
 import { Dirent, FileTag, RepoTag, RepoInfo } from '@/models';
+import RepoNotificationWebSocket from '@/services/repo-notification-websocket';
 import {
   chatAndSearchAvailable,
   enableThumbnailServer,
@@ -66,12 +65,11 @@ import {
   thumbnailSizeForOriginal,
   username
 } from '@/utils/constants';
+import dayjs from '@/utils/dayjs';
+import EventBus, { eventBus } from '@/utils/event-bus';
 import { Utils } from '@/utils/utils';
-import WebSocketClient from '@/utils/websocket-service';
 
 import '@/css/lib-content-view.css';
-
-dayjs.extend(relativeTime);
 
 const propTypes = {
   eventBus: PropTypes.object,
@@ -94,7 +92,7 @@ class LibContentView extends React.Component {
       isTreePanelShown = storedTreePanelState === 'true';
     }
 
-    this.socket = new WebSocketClient(this.onMessageCallback, this.props.repoID);
+    this.socket = new RepoNotificationWebSocket(this.onMessageCallback, this.props.repoID);
     this.state = {
       currentMode: Cookies.get('seafile_view_mode') || LIST_MODE,
       isTreePanelShown: isTreePanelShown, // display the 'dirent tree' side panel
@@ -162,6 +160,10 @@ class LibContentView extends React.Component {
     this.unsubscribeEventBus = null;
     this.cachedColumns = null;
     this.cachedTableViewColumns = null;
+    this.copyMoveProgressTimer = null;
+    this.isCopyMoveProgressPolling = false;
+    this.dirColumnViewRef = React.createRef();
+    this.direntListRequest = null;
   }
 
   updateCurrentDirent = (dirent = null) => {
@@ -235,7 +237,6 @@ class LibContentView extends React.Component {
     this.unsubscribeColumnDataModified = eventBus.subscribe(EVENT_BUS_TYPE.COLUMN_DATA_MODIFIED, this.onColumnDataModified);
 
     this.calculatePara(this.props);
-    window.addEventListener('popstate', this.onpopstate);
   }
 
   onMessageCallback = (noticeData) => {
@@ -281,8 +282,14 @@ class LibContentView extends React.Component {
         }
       }
     } else if (noticeData.type === 'repo-update') {
-      if (this.state.path.includes(PRIVATE_FILE_TYPE.FILE_EXTENDED_PROPERTIES)) return;
-      seafileAPI.listDir(this.props.repoID, this.state.path, { 'with_thumbnail': true }).then(async res => {
+      const { repoID } = this.props;
+      const { path } = this.state;
+      if (path.includes(PRIVATE_FILE_TYPE.FILE_EXTENDED_PROPERTIES)) return;
+      const request = this.direntListRequest;
+
+      seafileAPI.listDir(repoID, path, { with_thumbnail: true }).then(res => {
+        if (this.direntListRequest !== request || this.props.repoID !== repoID || this.state.path !== path) return;
+
         const { dirent_list, user_perm: userPerm, dir_id: dirID, metadata } = res.data;
 
         const columns = this.enrichColumns(metadata);
@@ -296,7 +303,6 @@ class LibContentView extends React.Component {
           isDirentListLoading: false,
           direntList,
           dirID,
-          path: this.state.path,
           isSessionExpired: false,
           currentDirent: null,
           detailDirent: null,
@@ -306,10 +312,9 @@ class LibContentView extends React.Component {
         });
 
         // Synchronize tree panel with updated directory list
-        if (this.state.isTreePanelShown && this.isTreeReady(this.state.path)) {
-          const currentPath = this.state.path;
+        if (this.state.isTreePanelShown && this.isTreeReady(path)) {
           const tree = this.state.treeData.clone();
-          const currentNode = tree.getNodeByPath(currentPath);
+          const currentNode = tree.getNodeByPath(path);
 
           if (currentNode && currentNode.isLoaded) {
             this.addResponseListToNode(dirent_list, currentNode);
@@ -440,8 +445,9 @@ class LibContentView extends React.Component {
   };
 
   componentWillUnmount() {
-    window.removeEventListener('popstate', this.onpopstate);
+    this.stopAsyncCopyMoveProgress();
     window.onpopstate = this.oldOnpopstate;
+    this.direntListRequest = null;
     this.unsubscribeEvent();
     this.unsubscribeEventBus && this.unsubscribeEventBus();
     this.unsubscribeSelectSearchedTag && this.unsubscribeSelectSearchedTag();
@@ -489,6 +495,9 @@ class LibContentView extends React.Component {
 
   onpopstate = (event) => {
     const { repoID } = this.props;
+    if (!window.location.pathname.startsWith(`${siteRoot}library/${repoID}/`)) return;
+
+    this.direntListRequest = null;
     const { path: urlPath, viewId, tagId, isSettings, isTrash, isChat } = this.getInfoFromLocation(repoID);
 
     let currentMode;
@@ -518,12 +527,7 @@ class LibContentView extends React.Component {
     });
 
     if ([LIST_MODE, GRID_MODE, TABLE_MODE].includes(currentMode)) {
-      this.setState({
-        isDirentListLoading: true,
-        direntList: [],
-      }, () => {
-        this.loadDirentList(resolvedPath);
-      });
+      this.loadDirentList(resolvedPath, event.state?.directoryScroll);
     }
   };
 
@@ -644,6 +648,16 @@ class LibContentView extends React.Component {
 
   showDir = (path) => {
     let repoID = this.props.repoID;
+
+    if (this.isNeedUpdateHistoryState) {
+      const scrollElement = this.dirColumnViewRef.current?.getDirectoryScrollElement();
+      if (scrollElement) {
+        window.history.replaceState({
+          ...window.history.state,
+          directoryScroll: { mode: this.state.currentMode, top: scrollElement.scrollTop },
+        }, '');
+      }
+    }
 
     if (!this.state.isSessionExpired) {
       // update state
@@ -914,9 +928,12 @@ class LibContentView extends React.Component {
     });
   };
 
-  loadDirentList = async (path) => {
+  loadDirentList = async (path, directoryScroll) => {
     const { repoID } = this.props;
     const { sortBy, sortOrder } = this.state;
+    const request = {};
+    this.direntListRequest = request;
+    const isCurrentRequest = () => this.direntListRequest === request && this.props.repoID === repoID;
 
     this.setState({
       isDirentListLoading: true,
@@ -928,6 +945,8 @@ class LibContentView extends React.Component {
       const direntRes = await seafileAPI.listDir(repoID, path, {
         with_thumbnail: true,
       });
+      if (!isCurrentRequest()) return;
+
       const {
         dirent_list,
         user_perm: userPerm,
@@ -954,6 +973,14 @@ class LibContentView extends React.Component {
         currentDirent: null,
         detailDirent: null,
       }, () => {
+        if (!isCurrentRequest()) return;
+        if (directoryScroll) {
+          window.requestAnimationFrame(() => {
+            if (!isCurrentRequest() || this.state.path !== path || this.state.currentMode !== directoryScroll.mode) return;
+            const scrollElement = this.dirColumnViewRef.current?.getDirectoryScrollElement();
+            if (scrollElement) scrollElement.scrollTop = directoryScroll.top;
+          });
+        }
         if (this.state.currentRepoInfo.is_admin) {
           if (this.foldersSharedOut) {
             this.identifyFoldersSharedOut();
@@ -972,6 +999,7 @@ class LibContentView extends React.Component {
       });
 
     } catch (err) {
+      if (!isCurrentRequest()) return;
       Utils.getErrorMsg(err, true);
       if (err.response && err.response.status === 403) {
         this.setState({ isDirentListLoading: false });
@@ -1036,11 +1064,16 @@ class LibContentView extends React.Component {
     try {
       let res = await seafileAPI.queryAsyncOperationProgress(asyncCopyMoveTaskId);
       let data = res.data;
+      if (!this.isCopyMoveProgressPolling || asyncCopyMoveTaskId !== this.state.asyncCopyMoveTaskId) {
+        return;
+      }
+
       if (data.failed) {
         let message = gettext('Failed to move files to another library.');
         if (asyncOperationType === 'copy') {
           message = gettext('Failed to copy files to another library.');
         }
+        this.stopAsyncCopyMoveProgress();
         toaster.danger(message);
         this.setState({
           asyncOperationProgress: 0,
@@ -1049,7 +1082,17 @@ class LibContentView extends React.Component {
         return;
       }
 
+      if (data.canceled) {
+        this.stopAsyncCopyMoveProgress();
+        this.setState({
+          asyncOperationProgress: 0,
+          isCopyMoveProgressDialogShow: false,
+        });
+        return;
+      }
+
       if (data.successful) {
+        this.stopAsyncCopyMoveProgress();
         if (asyncOperationType === 'move') {
           if (this.currentMoveItemName && this.currentMoveItemPath) {
             if (this.state.isTreePanelShown) {
@@ -1088,15 +1131,37 @@ class LibContentView extends React.Component {
       // init state: total is 0
       let asyncOperationProgress = !data.total ? 0 : parseInt((data.done / data.total * 100).toFixed(2));
 
-      this.getAsyncCopyMoveProgress();
       this.setState({ asyncOperationProgress: asyncOperationProgress });
+      this.copyMoveProgressTimer = setTimeout(() => {
+        this.copyMoveProgressTimer = null;
+        this.getAsyncCopyMoveProgress();
+      }, 2000);
     } catch (error) {
+      if (!this.isCopyMoveProgressPolling || asyncCopyMoveTaskId !== this.state.asyncCopyMoveTaskId) {
+        return;
+      }
+
+      this.stopAsyncCopyMoveProgress();
       this.setState({
         asyncOperationProgress: 0,
         isCopyMoveProgressDialogShow: false,
       });
     }
   }
+
+  startAsyncCopyMoveProgress = () => {
+    this.stopAsyncCopyMoveProgress();
+    this.isCopyMoveProgressPolling = true;
+    this.getAsyncCopyMoveProgress();
+  };
+
+  stopAsyncCopyMoveProgress = () => {
+    this.isCopyMoveProgressPolling = false;
+    if (this.copyMoveProgressTimer !== null) {
+      clearTimeout(this.copyMoveProgressTimer);
+      this.copyMoveProgressTimer = null;
+    }
+  };
 
   cancelCopyMoveDirent = () => {
     let taskId = this.state.asyncCopyMoveTaskId;
@@ -1109,6 +1174,7 @@ class LibContentView extends React.Component {
   };
 
   onMoveProgressDialogToggle = () => {
+    this.stopAsyncCopyMoveProgress();
     let { asyncOperationProgress } = this.state;
     if (asyncOperationProgress !== 100) {
       this.cancelCopyMoveDirent();
@@ -1164,7 +1230,7 @@ class LibContentView extends React.Component {
           isCrossRepoMove: repoID !== destRepo.repo_id,
         }, () => {
           // After moving successfully, delete related files
-          this.getAsyncCopyMoveProgress();
+          this.startAsyncCopyMoveProgress();
         });
       }
 
@@ -1231,7 +1297,7 @@ class LibContentView extends React.Component {
           asyncOperationType: 'copy',
           isCopyMoveProgressDialogShow: true
         }, () => {
-          this.getAsyncCopyMoveProgress();
+          this.startAsyncCopyMoveProgress();
         });
       }
 
@@ -1737,7 +1803,10 @@ class LibContentView extends React.Component {
 
   // list operations
   moveItemsAjaxCallback = (repoID, targetRepo, dirent, moveToDirentPath, nodeParentPath, taskId, byDialog = false, options = {}) => {
-    this.updateCurrentNotExistDirent(dirent);
+    const isCurrentRepo = repoID === this.props.repoID;
+    if (isCurrentRepo) {
+      this.updateCurrentNotExistDirent(dirent);
+    }
 
     const {
       isBatchOperation = false,
@@ -1769,21 +1838,39 @@ class LibContentView extends React.Component {
       }, () => {
         this.currentMoveItemName = dirName;
         this.currentMoveItemPath = direntPath;
-        this.getAsyncCopyMoveProgress(dirName, direntPath);
+        this.startAsyncCopyMoveProgress();
       });
     }
 
-    if (this.state.isTreePanelShown) {
+    if (isCurrentRepo && repoID === targetRepo.repo_id) {
+      if (moveToDirentPath === this.state.path) {
+        this.setState({
+          selectedDirentList: [],
+          isDirentSelected: false,
+          isAllDirentSelected: false,
+          lastSelectedIndex: null,
+        });
+        this.loadDirentList(this.state.path);
+      } else if (nodeParentPath === this.state.path) {
+        if (isBatchOperation) {
+          this.moveDirents(batchFileNames);
+        } else {
+          this.moveDirent(direntPath, moveToDirentPath);
+        }
+      }
+    }
+
+    if (isCurrentRepo && this.state.isTreePanelShown) {
       if (isBatchOperation) {
         const direntPaths = batchFileNames.map(fileName => Utils.joinPath(nodeParentPath, fileName));
         this.deleteTreeNodes(direntPaths, () => {
-          if (repoID === targetRepo.repo_id) {
+          if (repoID === this.props.repoID && repoID === targetRepo.repo_id) {
             this.updateMoveCopyTreeNode(moveToDirentPath);
           }
         });
       } else {
         this.deleteTreeNode(direntPath, () => {
-          if (repoID === targetRepo.repo_id) {
+          if (repoID === this.props.repoID && repoID === targetRepo.repo_id) {
             this.updateMoveCopyTreeNode(moveToDirentPath);
           }
         });
@@ -1863,7 +1950,7 @@ class LibContentView extends React.Component {
         asyncOperationType: 'copy',
         isCopyMoveProgressDialogShow: true
       }, () => {
-        this.getAsyncCopyMoveProgress();
+        this.startAsyncCopyMoveProgress();
       });
       if (byDialog) {
         this.updateRecentlyUsedList(targetRepo, copyToDirentPath);
@@ -2167,6 +2254,7 @@ class LibContentView extends React.Component {
         direntList: nextDirentList,
         selectedDirentList: [],
         lastSelectedIndex: nextSelectedIndex,
+        currentDirent: null,
         detailDirent: null,
       });
     }
@@ -2185,7 +2273,9 @@ class LibContentView extends React.Component {
         isDirentSelected: isAllDirentSelected,
         isAllDirentSelected: isAllDirentSelected,
         direntList: direntList,
-        selectedDirentList: isAllDirentSelected ? [...direntList] : []
+        selectedDirentList: isAllDirentSelected ? [...direntList] : [],
+        currentDirent: shouldUnselectAll ? null : prevState.currentDirent,
+        detailDirent: shouldUnselectAll ? null : prevState.detailDirent,
       };
     });
   };
@@ -2484,7 +2574,7 @@ class LibContentView extends React.Component {
     if (!isLocal) {
       await metadataAPI.modifyColumnData(repoID, key, data);
       if (this.state.isDirentDetailShow && window?.sfMetadataContext?.eventBus) {
-        window.sfMetadataContext.eventBus.dispatch(METADATA_EVENT_BUS_TYPE.LOCAL_COLUMN_DATA_CHANGED, key, data);
+        window.sfMetadataContext.eventBus.dispatch(EVENT_BUS_TYPE.LOCAL_COLUMN_DATA_CHANGED, key, data);
       }
     }
   };
@@ -3183,6 +3273,7 @@ class LibContentView extends React.Component {
                     <div className='cur-view-content lib-content-container'>
                       {this.state.pathExist ?
                         <DirColumnView
+                          ref={this.dirColumnViewRef}
                           isSidePanelFolded={this.props.isSidePanelFolded}
                           isTreePanelShown={this.state.isTreePanelShown}
                           isDirentDetailShow={this.state.isDirentDetailShow}

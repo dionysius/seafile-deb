@@ -7,6 +7,8 @@
 #include "commit-mgr.h"
 #include "branch-mgr.h"
 
+#define UPLOAD_TMP_FILE_MTIME_ATTR "user.seafile.file_mtime"
+
 typedef enum RepoStatus {
     REPO_STATUS_NORMAL,
     REPO_STATUS_READ_ONLY,
@@ -329,7 +331,7 @@ seaf_repo_manager_post_multi_files (SeafRepoManager *mgr,
                                     const char *paths_json,
                                     const char *user,
                                     int replace_existed,
-                                    gint64 mtime,
+                                    const gint64 *mtimes,
                                     char **new_ids,
                                     char **task_id,
                                     GError **error);
@@ -908,6 +910,7 @@ gint64
 seaf_repo_manager_get_upload_tmp_file_offset (SeafRepoManager *mgr,
                                               const char *repo_id,
                                               const char *file_path,
+                                              gint64 last_modify,
                                               GError **error);
 
 void
@@ -952,7 +955,7 @@ post_files_and_gen_commit (GList *filenames,
                           const char *canon_path,
                           GList *id_list,
                           GList *size_list,
-                          gint64 mtime,
+                          const gint64 *mtimes,
                           char *last_gc_id,
                           GError **error);
 

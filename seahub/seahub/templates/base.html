@@ -8,11 +8,7 @@
 <meta name="keywords" content="{% trans "File, Collaboration, Team, Organization" %}" />
 {% if site_description != '' %}<meta name="description" content="{{ site_description }}" />{% endif %}
 {% block viewport %}
-{% if request.is_mobile or request.is_tablet %}
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
-{% else %}
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-{% endif %}
 {% endblock %}
 <meta http-equiv="x-ua-compatible" content="ie=edge" />
 <link rel="icon" href="{{ MEDIA_URL }}{{ favicon_path }}" type="image/x-icon">
@@ -20,8 +16,7 @@
 {% block extra_base_style %}
 <link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}/css/seafile-ui.css?t=20260713" />
 {% endblock %}
-<link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/seahub.css?t=20260525" />
-<link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/sf_font3/iconfont.css" />
+<link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}css/seahub.css?t=1793350117776" />
 {% block extra_style %}{% endblock %}
 {% if branding_css != '' %}<link rel="stylesheet" type="text/css" href="{{ MEDIA_URL }}{{ branding_css }}" />{% endif %}
 {% if enable_branding_css %}<link rel="stylesheet" type="text/css" href="{% url 'custom_css' %}" />{% endif %}
@@ -30,9 +25,9 @@
     <div id="wrapper" class="{{ LANGUAGE_CODE }} d-flex fd-col h100">
         {% block info_bar_message %}
         {% if request.user.is_authenticated and request.cur_note %}
-        <div id="info-bar">
-            <p id="info-bar-info">{{ request.cur_note.message|urlize }}</p>
-            <span class="close sf2-icon-x1 op-icon" data="{{ request.cur_note.id }}" title="{% trans "Close" %}"></span>
+        <div id="info-bar" class="d-flex justify-content-between align-items-center">
+            <p id="info-bar-info" class="m-0">{{ request.cur_note.message|urlize }}</p>
+            <span class="close d-flex align-items-center" data="{{ request.cur_note.id }}" title="{% trans "Close" %}" role="button" aria-label="{% trans 'Close' %}" tabindex="0"><span class="info-bar-close-icon" aria-hidden="true"></span></span>
         </div>
         {% endif %}
         {% endblock info_bar_message %}
@@ -48,12 +43,12 @@
             {% if not request.user.is_authenticated %}
             {# for non-logged-in user #}
             <div id="lang">
-                <a href="#" id="lang-context" data-lang="{{ LANGUAGE_CODE }}">{{ LANGUAGE_CODE|language_name_local|capfirst }} <span class="sf3-font sf3-font-down" aria-hidden="true"></span></a>
-                <div id="lang-context-selector" class="sf-popover hide" aria-label="{% trans "Language" %}" tabindex="0">
+                <button type="button" id="lang-context" data-lang="{{ LANGUAGE_CODE }}" aria-expanded="false" aria-controls="lang-context-selector">{{ LANGUAGE_CODE|language_name_local|capfirst }} <span class="lang-context-icon" aria-hidden="true"></span></button>
+                <div id="lang-context-selector" class="sf-popover hide">
                     <ul class="sf-popover-con">
                         {% for LANG in LANGUAGES %}
                         <li>
-                            <a href="{% url 'i18n' %}?lang={{ LANG.0 }}" aria-label="{{ LANG.1 }}" role="button">{{ LANG.1 }}</a>
+                            <a href="{% url 'i18n' %}?lang={{ LANG.0 }}">{{ LANG.1 }}</a>
                         </li>
                         {% endfor %}
                     </ul>
@@ -63,7 +58,7 @@
             {% endblock %}
         </div>
 
-        <div id="main" class="container-fluid w100 flex-auto {% block main_class %}ov-auto{% endblock %}">{# since #wrapper is `d-flex`, 'w100' is necessary here. #}
+        <main id="main" class="container-fluid w100 flex-auto {% block main_class %}ov-auto{% endblock %}">{# since #wrapper is `d-flex`, 'w100' is necessary here. #}
             {% block main_content %}
             <div class="row">
                 <div id="main-panel" class="w100 ovhd">
@@ -71,10 +66,10 @@
                 </div>
             </div>
             {% endblock %}
-        </div>
+        </main>
 
         {% if messages %}
-        <ul class="messages hide">
+        <ul class="messages hide" role="status">
             {% for message in messages %}
             <li class="{{ message.tags }}">
                 {% if 'safe' in message.tags %}
@@ -94,16 +89,9 @@
 var SEAFILE_GLOBAL = {
     csrfCookieName: '{{ CSRF_COOKIE_NAME }}'
 };
-var app = {
-    ui : {
-        currentDropdown: false,
-        currentHighlightedItem: false,
-        freezeItemHightlight: false
-    }
-}
 </script>
 <script type="text/javascript" src="{% static "scripts/lib/jquery.min.js" %}" id="jquery"></script>{# 'id="jquery"' is for pdf file view with pdf2html #}
-<script type="text/javascript" src="{{ MEDIA_URL }}js/base.js?t=1536127546642"></script>
+<script type="text/javascript" src="{{ MEDIA_URL }}js/base.js?t=1792151463000"></script>
 <script type="text/javascript">
 function prepareAjaxErrorMsg(xhr) {
     var error_msg;
@@ -117,14 +105,10 @@ function prepareAjaxErrorMsg(xhr) {
     }
     return error_msg;
 }
-function ajaxErrorHandler(xhr, textStatus, errorThrown) {
-    var error_msg = prepareAjaxErrorMsg(xhr);
-    feedback(error_msg, 'error');
-}
 {% if request.user.is_authenticated %}
 {% if request.cur_note %}
 $('#info-bar .close').on('click', function() {
-    $('#info-bar').addClass('hide');
+    $('#info-bar').addClass('d-none');
     if (navigator.cookieEnabled) {
         var date = new Date(),
             cookies = document.cookie.split('; '),
@@ -144,12 +128,19 @@ $('#info-bar .close').on('click', function() {
         }
     }
 });
+$('#info-bar .close').on('keydown', function(event) {
+    if (event.which === 13 || event.which === 32) {
+        event.preventDefault();
+        $(this).trigger('click');
+    }
+});
 {% endif %}
 
 {% else %} {# for non-logged-in user #}
 (function() {
     var lang_context = $('#lang-context'),
-        lang_selector = $('#lang-context-selector');
+        lang_selector = $('#lang-context-selector'),
+        lang_root = $('#lang');
 
     // for pages without '#lang', such as 'help' pages
     if ($('#lang').length == 0) {
@@ -178,8 +169,23 @@ $('#info-bar .close').on('click', function() {
         }
     });
 
+    var closeLangSelector = function(restoreFocus) {
+        lang_selector.addClass('hide');
+        lang_context.attr('aria-expanded', 'false');
+        if (restoreFocus) {
+            lang_context.trigger('focus');
+        }
+    };
+
+    var isLangSelectorFocused = function() {
+        var activeElement = document.activeElement;
+        return lang_context.is(activeElement) || lang_selector[0].contains(activeElement);
+    };
+
     lang_context.on('click', function() {
-        lang_selector.toggleClass('hide');
+        var isExpanded = lang_context.attr('aria-expanded') === 'true';
+        lang_selector.toggleClass('hide', isExpanded);
+        lang_context.attr('aria-expanded', isExpanded ? 'false' : 'true');
         if (lang_selector.is(':visible')) {
             setLangSelectorMaxHeight();
         }
@@ -187,9 +193,24 @@ $('#info-bar .close').on('click', function() {
     });
 
     $(document).on('click', function(e) {
-        var element = e.target || e.srcElement;
-        if (element.id != 'lang-context-selector' && element.id != 'lang-context') {
-            lang_selector.addClass('hide');
+        if (!$(e.target).closest('#lang').length) {
+            closeLangSelector(false);
+        }
+    });
+
+    lang_root.on('focusout', function() {
+        var lang_root_element = this;
+        setTimeout(function() {
+            if (!lang_root_element.contains(document.activeElement)) {
+                closeLangSelector(false);
+            }
+        }, 0);
+    });
+
+    $(document).on('keydown', function(e) {
+        if ((e.which === 27 || e.key === 'Escape') && lang_context.attr('aria-expanded') === 'true' && isLangSelectorFocused()) {
+            e.preventDefault();
+            closeLangSelector(true);
         }
     });
 })();

@@ -1,11 +1,11 @@
 import React from 'react';
 import { Button, Form, FormGroup, Label, Input, InputGroup, Alert } from 'reactstrap';
 import copy from 'copy-to-clipboard';
-import dayjs from 'dayjs';
 import PropTypes from 'prop-types';
 import { seafileAPI } from '@/api/seafile-api';
 import UploadLink from '@/models/upload-link';
 import { gettext, shareLinkForceUsePassword, shareLinkPasswordMinLength, shareLinkPasswordStrengthLevel, canSendShareLinkEmail, uploadLinkExpireDaysMin, uploadLinkExpireDaysMax, uploadLinkExpireDaysDefault } from '@/utils/constants';
+import dayjs from '@/utils/dayjs';
 import { Utils } from '@/utils/utils';
 import Icon from '../icon';
 import SendLink from '../send-link';
@@ -386,7 +386,7 @@ class GenerateUploadLink extends React.Component {
           <Label check>
             {shareLinkForceUsePassword ?
               <Input type="checkbox" className="form-check-input" checked readOnly disabled /> :
-              <Input type="checkbox" onChange={this.addPassword} onKeyDown={Utils.onKeyDown} />
+              <Input type="checkbox" checked={this.state.showPasswordInput} onChange={this.addPassword} onKeyDown={Utils.onKeyDown} />
             }
             <span>{gettext('Add password protection')}</span>
           </Label>
@@ -397,10 +397,10 @@ class GenerateUploadLink extends React.Component {
               <span className="tip">{passwordLengthTip}</span>
               <InputGroup style={{ width: inputWidth }}>
                 <Input id="passwd" type={this.state.passwordVisible ? 'text' : 'password'} value={this.state.password || ''} onChange={this.inputPassword} />
-                <Button onClick={this.togglePasswordVisible}>
+                <Button className="passwd-visible" onClick={this.togglePasswordVisible}>
                   <Icon symbol={this.state.passwordVisible ? 'eye' : 'eye-slash'} className="link-operation-icon" />
                 </Button>
-                <Button className="d-flex align-items-center" onClick={this.generatePassword}>
+                <Button className="passwd-generate d-flex align-items-center" onClick={this.generatePassword}>
                   <Icon symbol="magic" className="link-operation-icon" />
                 </Button>
               </InputGroup>

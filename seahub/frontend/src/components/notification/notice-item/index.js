@@ -1,9 +1,8 @@
 import React from 'react';
 import { processor } from '@seafile/seafile-editor';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
 import PropTypes from 'prop-types';
-import { gettext, siteRoot, mediaUrl } from '@/utils/constants';
+import { gettext, siteRoot, mediaUrl, lang } from '@/utils/constants';
+import dayjs from '@/utils/dayjs';
 import { Utils } from '@/utils/utils';
 import './index.css';
 
@@ -32,8 +31,8 @@ const MSG_TYPE_REPO_ARCHIVED = 'repo_archived';
 const MSG_TYPE_REPO_UNARCHIVED = 'repo_unarchived';
 const MSG_TYPE_REPO_ARCHIVE_FAILED = 'repo_archive_failed';
 const MSG_TYPE_REPO_UNARCHIVE_FAILED = 'repo_unarchive_failed';
+const MSG_TYPE_WOPI_MENTION = 'wopi_mention';
 
-dayjs.extend(relativeTime);
 
 class NoticeItem extends React.Component {
 
@@ -60,6 +59,20 @@ class NoticeItem extends React.Component {
       return { avatar_url, notice };
     }
 
+    if (noticeType === MSG_TYPE_WOPI_MENTION) {
+      let avatar_url = detail.from_user_avatar_url;
+      let author = detail.from_user_name;
+      let fileName = detail.file_name;
+      let fileUrl = siteRoot + 'lib/' + repo_id + '/' + 'file' + detail.file_path;
+      let notice = gettext('{author} mentioned you in {file_link}.');
+      notice = notice.replace('{author}', author);
+      notice = notice.replace('{file_link}', `{tagA}${fileName}{/tagA}`);
+      notice = Utils.HTMLescape(notice);
+      notice = notice.replace('{tagA}', `<a href=${Utils.encodePath(fileUrl)}>`);
+      notice = notice.replace('{/tagA}', '</a>');
+      return { avatar_url, notice, username: author };
+    }
+
     if (noticeType === MSG_TYPE_ADD_USER_TO_GROUP) {
       let avatar_url = detail.group_staff_avatar_url;
       let groupStaff = detail.group_staff_name;
@@ -84,9 +97,9 @@ class NoticeItem extends React.Component {
       let notice = '';
       // 1. handle translate
       if (path === '/') { // share repo
-        notice = gettext('{share_from} has shared a library named {repo_link} to you.');
+        notice = gettext('{share_from} has shared a library named {repo_link} with you.');
       } else { // share folder
-        notice = gettext('{share_from} has shared a folder named {repo_link} to you.');
+        notice = gettext('{share_from} has shared a folder named {repo_link} with you.');
       }
       // 2. handle xss(cross-site scripting)
       notice = notice.replace('{share_from}', shareFrom);
@@ -150,9 +163,9 @@ class NoticeItem extends React.Component {
       let notice = '';
       // 1. handle translate
       if (path === '/') {
-        notice = gettext('{share_from} has shared a library named {repo_link} to group {group_link}.');
+        notice = gettext('{share_from} has shared a library named {repo_link} with group {group_link}.');
       } else {
-        notice = gettext('{share_from} has shared a folder named {repo_link} to group {group_link}.');
+        notice = gettext('{share_from} has shared a folder named {repo_link} with group {group_link}.');
       }
       // 2. handle xss(cross-site scripting)
       notice = notice.replace('{share_from}', shareFrom);
@@ -475,7 +488,7 @@ class NoticeItem extends React.Component {
           <p className="m-0" dangerouslySetInnerHTML={{ __html: notice }}></p>
         </td>
         <td>
-          {dayjs(noticeItem.time).fromNow()}
+          {dayjs(noticeItem.time).locale(lang).fromNow()}
         </td>
       </tr>
     ) : (
@@ -496,7 +509,7 @@ class NoticeItem extends React.Component {
               <img className="notification-user-avatar" src={avatar_url} alt="" />
               <span className="ml-2 notification-user-name" title={displayName}>{displayName}</span>
             </div>
-            <span className="notification-time">{dayjs(noticeItem.time).fromNow()}</span>
+            <span className="notification-time">{dayjs(noticeItem.time).locale(lang).fromNow()}</span>
           </div>
         </div>
         <div className="notification-content-wrapper">

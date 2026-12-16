@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: seahub\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-02 14:56+0800\n"
+"POT-Creation-Date: 2026-12-09 10:52+0800\n"
 "PO-Revision-Date: 2013-10-25 07:03+0000\n"
 "Last-Translator: Seafile Info <info@seafile.com>, 2026\n"
 "Language-Team: Indonesian (http://app.transifex.com/haiwen/seahub/language/id/)\n"
@@ -39,8 +39,8 @@ msgid ""
 msgstr "Login gagal: Respon buruk dari layanan ADFS/SAML. Silakan laporkan ke administrator organisasi (perusahaan) Anda."
 
 #: seahub/adfs_auth/views.py:123 seahub/adfs_auth/views.py:139
-#: seahub/api2/endpoints/admin/users.py:795
-#: seahub/api2/endpoints/admin/users.py:1301 seahub/base/accounts.py:1242
+#: seahub/api2/endpoints/admin/users.py:787
+#: seahub/api2/endpoints/admin/users.py:1293 seahub/base/accounts.py:1246
 #: seahub/forms.py:30 seahub/institutions/api_views.py:202
 msgid "The number of users exceeds the limit."
 msgstr "Jumlah pengguna melebihi batas."
@@ -87,23 +87,23 @@ msgstr "Gagal melepas ikatan SAML, pengguna dipaksa login melalui SSO."
 msgid "Failed to unbind SAML, please set a contact email first."
 msgstr "Gagal melepas ikatan SAML, silakan atur email kontak terlebih dahulu."
 
-#: seahub/ai/apis.py:813
+#: seahub/ai/apis.py:846
 msgid "New chat"
 msgstr "Obrolan baru"
 
-#: seahub/ai/utils.py:394
+#: seahub/ai/utils.py:432
 msgid ""
 "Due to your read-only permission for this library, the document cannot be "
 "uploaded to this library."
 msgstr ""
 
 #: seahub/api2/endpoints/admin/account.py:205
-#: seahub/api2/endpoints/user.py:101 seahub/api2/views.py:374
+#: seahub/api2/endpoints/user.py:101 seahub/api2/views.py:375
 msgid "Name is too long (maximum is 64 characters)"
 msgstr "Nama terlalu panjang (maksimal 64 karakter)"
 
 #: seahub/api2/endpoints/admin/account.py:209
-#: seahub/api2/endpoints/user.py:105 seahub/api2/views.py:378
+#: seahub/api2/endpoints/user.py:105 seahub/api2/views.py:379
 #: seahub/forms.py:44 seahub/profile/forms.py:27
 msgid "Name should not include '/'."
 msgstr "Nama tidak boleh mengandung '/'."
@@ -113,8 +113,8 @@ msgid "Login id can't be empty"
 msgstr "ID Login tidak boleh kosong"
 
 #: seahub/api2/endpoints/admin/account.py:228
-#: seahub/api2/endpoints/admin/users.py:880
-#: seahub/api2/endpoints/admin/users.py:1329
+#: seahub/api2/endpoints/admin/users.py:872
+#: seahub/api2/endpoints/admin/users.py:1321
 #, python-format
 msgid "Login id %s already exists."
 msgstr "ID Login %s sudah ada."
@@ -128,19 +128,19 @@ msgid "Space quota can't be empty"
 msgstr "Kuota ruang tidak boleh kosong"
 
 #: seahub/api2/endpoints/admin/account.py:257
-#: seahub/api2/endpoints/admin/users.py:1377
-#: seahub/api2/endpoints/admin/users.py:1381
-#: seahub/api2/endpoints/admin/users.py:1394
-#: seahub/api2/endpoints/admin/users.py:1398
+#: seahub/api2/endpoints/admin/users.py:1369
+#: seahub/api2/endpoints/admin/users.py:1373
+#: seahub/api2/endpoints/admin/users.py:1386
+#: seahub/api2/endpoints/admin/users.py:1390
 #: seahub/institutions/api_views.py:174
 msgid "Must be an integer that is greater than or equal to 0."
 msgstr "Harus berupa bilangan bulat yang lebih besar dari atau sama dengan 0."
 
 #: seahub/api2/endpoints/admin/account.py:316
-#: seahub/api2/endpoints/admin/users.py:1409
-#: seahub/api2/endpoints/admin/users.py:1525 seahub/auth/forms.py:166
+#: seahub/api2/endpoints/admin/users.py:1401
+#: seahub/api2/endpoints/admin/users.py:1530 seahub/auth/forms.py:166
 #: seahub/organizations/api/admin/user_set_password.py:55
-#: seahub/views/sysadmin.py:582
+#: seahub/views/sysadmin.py:581
 msgid "Unable to reset password."
 msgstr "Tidak dapat mengatur ulang kata sandi."
 
@@ -148,7 +148,7 @@ msgstr "Tidak dapat mengatur ulang kata sandi."
 #: seahub/api2/endpoints/admin/groups.py:135
 #: seahub/api2/endpoints/admin/groups.py:275
 #: seahub/api2/endpoints/groups.py:237 seahub/api2/endpoints/groups.py:310
-#: seahub/api2/views.py:4653 seahub/group/forms.py:36
+#: seahub/api2/views.py:4654 seahub/group/forms.py:36
 msgid ""
 "Name can only contain letters, numbers, spaces, hyphen, dot, single quote, "
 "brackets or underscore."
@@ -171,10 +171,20 @@ msgstr "Terdapat sub-departemen di departemen ini."
 
 #: seahub/api2/endpoints/admin/default_library.py:32
 #: seahub/api2/endpoints/admin/default_library.py:33
-#: seahub/views/__init__.py:564 seahub/views/__init__.py:565
-#: seahub/views/__init__.py:569 seahub/views/__init__.py:570
+#: seahub/views/__init__.py:566 seahub/views/__init__.py:567
+#: seahub/views/__init__.py:571 seahub/views/__init__.py:572
 msgid "My Library"
 msgstr "Pustaka Saya"
+
+#: seahub/api2/endpoints/admin/group_owned_libraries.py:92
+#: seahub/api2/endpoints/admin/libraries.py:224
+#: seahub/api2/endpoints/group_libraries.py:211
+#: seahub/api2/endpoints/group_owned_libraries.py:141
+#: seahub/api2/views.py:1146 seahub/api2/views.py:1389
+#: seahub/api2/views.py:4830
+#| msgid "User %s already exists."
+msgid "Library name already exists."
+msgstr ""
 
 #: seahub/api2/endpoints/admin/groups.py:223
 #: seahub/api2/endpoints/groups.py:341
@@ -195,20 +205,20 @@ msgid ""
 "institution"
 msgstr "Gagal menambahkan %s ke institusi: pengguna sudah terdaftar di institusi ini"
 
-#: seahub/api2/endpoints/admin/libraries.py:291 seahub/views/sysadmin.py:793
+#: seahub/api2/endpoints/admin/libraries.py:296 seahub/views/sysadmin.py:792
 msgid "System library can not be deleted."
 msgstr "Pustaka sistem tidak dapat dihapus."
 
-#: seahub/api2/endpoints/admin/libraries.py:413 seahub/api2/views.py:1923
+#: seahub/api2/endpoints/admin/libraries.py:418 seahub/api2/views.py:1912
 #, python-format
 msgid "Transfer failed: role of %s is %s, can not add library."
 msgstr "Transfer gagal: peran %s adalah %s, tidak dapat menambahkan pustaka."
 
-#: seahub/api2/endpoints/admin/libraries.py:439 seahub/api2/views.py:1928
+#: seahub/api2/endpoints/admin/libraries.py:444 seahub/api2/views.py:1917
 msgid "Library can not be transferred to owner."
 msgstr "Pustaka tidak dapat ditransfer ke pemilik."
 
-#: seahub/api2/endpoints/admin/organizations.py:494
+#: seahub/api2/endpoints/admin/organizations.py:498
 #, python-brace-format
 #| msgid "This account is inactive."
 msgid "Your team {org.org_name} has been deactivated"
@@ -216,34 +226,36 @@ msgstr "Tim Anda {org.org_name} telah dinonaktifkan"
 
 #: seahub/api2/endpoints/admin/share_links.py:225
 #: seahub/api2/endpoints/repo_share_links.py:155
-#: seahub/api2/endpoints/share_links.py:602
-#: seahub/api2/endpoints/share_links.py:826
+#: seahub/api2/endpoints/share_links.py:604
+#: seahub/api2/endpoints/share_links.py:832
+#: seahub/api2/endpoints/via_repo_token.py:3167
 msgid "There is an associated published library."
 msgstr "Terdapat pustaka terbitan yang terkait."
 
-#: seahub/api2/endpoints/admin/shares.py:185
+#: seahub/api2/endpoints/admin/shares.py:188
 #, python-format
 msgid "User %s is already library owner."
 msgstr "Pengguna %s sudah menjadi pemilik pustaka."
 
-#: seahub/api2/endpoints/admin/shares.py:193
+#: seahub/api2/endpoints/admin/shares.py:196
 #: seahub/api2/endpoints/invitations.py:51
 #: seahub/api2/endpoints/invitations.py:116
-#: seahub/api2/endpoints/repo_share_invitations.py:157
+#: seahub/api2/endpoints/repo_share_invitations.py:160
 #, python-format
 msgid "Email %s invalid."
 msgstr "Email %s tidak valid."
 
-#: seahub/api2/endpoints/admin/shares.py:211
-#: seahub/api2/endpoints/admin/shares.py:268
-#: seahub/api2/endpoints/dir_shared_items.py:372
-#: seahub/api2/endpoints/dir_shared_items.py:485
-#: seahub/api2/endpoints/group_owned_libraries.py:969
-#: seahub/api2/endpoints/group_owned_libraries.py:1247
-#: seahub/api2/endpoints/repo_share_invitations.py:199
+#: seahub/api2/endpoints/admin/shares.py:214
+#: seahub/api2/endpoints/admin/shares.py:271
+#: seahub/api2/endpoints/dir_shared_items.py:386
+#: seahub/api2/endpoints/dir_shared_items.py:499
+#: seahub/api2/endpoints/group_owned_libraries.py:977
+#: seahub/api2/endpoints/group_owned_libraries.py:1261
+#: seahub/api2/endpoints/repo_share_invitations.py:202
 #, python-format
-msgid "This item has been shared to %s."
-msgstr "Item ini telah dibagikan ke %s."
+#| msgid "This item has been shared to %s."
+msgid "This item has been shared with %s."
+msgstr ""
 
 #: seahub/api2/endpoints/admin/statistics.py:432
 #: seahub/base/management/commands/export_user_traffic_report.py:46
@@ -270,9 +282,9 @@ msgstr "Pengguna"
 #: seahub/organizations/api/admin/statistics.py:359
 #: seahub/organizations/api/admin/statistics.py:406
 #: seahub/templates/registration/registration_form.html:28
-#: seahub/views/sysadmin.py:253 seahub/views/sysadmin.py:257
-#: seahub/views/sysadmin.py:737 seahub/views/sysadmin.py:868
-#: seahub/views/sysadmin.py:883
+#: seahub/views/sysadmin.py:252 seahub/views/sysadmin.py:256
+#: seahub/views/sysadmin.py:736 seahub/views/sysadmin.py:867
+#: seahub/views/sysadmin.py:882
 msgid "Name"
 msgstr "Nama"
 
@@ -319,8 +331,8 @@ msgstr "Unggahan Tautan"
 #: seahub/invitations/templates/invitations/token_view.html:11
 #: seahub/organizations/api/admin/statistics.py:406
 #: seahub/templates/registration/registration_form.html:32
-#: seahub/views/sysadmin.py:253 seahub/views/sysadmin.py:257
-#: seahub/views/sysadmin.py:866 seahub/views/sysadmin.py:881
+#: seahub/views/sysadmin.py:252 seahub/views/sysadmin.py:256
+#: seahub/views/sysadmin.py:865 seahub/views/sysadmin.py:880
 msgid "Email"
 msgstr "Email"
 
@@ -330,7 +342,7 @@ msgstr "Email"
 #: seahub/base/management/commands/export_users.py:47
 #: seahub/organizations/api/admin/statistics.py:406
 #: seahub/templates/registration/password_set_form.html:12
-#: seahub/views/sysadmin.py:253 seahub/views/sysadmin.py:257
+#: seahub/views/sysadmin.py:252 seahub/views/sysadmin.py:256
 msgid "Contact Email"
 msgstr "Email Kontak"
 
@@ -339,7 +351,7 @@ msgstr "Email Kontak"
 #: seahub/base/management/commands/export_users.py:44
 #: seahub/base/management/commands/export_users.py:48
 #: seahub/organizations/api/admin/statistics.py:407
-#: seahub/views/sysadmin.py:254 seahub/views/sysadmin.py:258
+#: seahub/views/sysadmin.py:253 seahub/views/sysadmin.py:257
 msgid "Space Usage"
 msgstr "Penggunaan Ruang"
 
@@ -348,96 +360,96 @@ msgstr "Penggunaan Ruang"
 #: seahub/base/management/commands/export_users.py:44
 #: seahub/base/management/commands/export_users.py:48
 #: seahub/organizations/api/admin/statistics.py:407
-#: seahub/views/sysadmin.py:254 seahub/views/sysadmin.py:258
-#: seahub/views/sysadmin.py:870 seahub/views/sysadmin.py:884
+#: seahub/views/sysadmin.py:253 seahub/views/sysadmin.py:257
+#: seahub/views/sysadmin.py:869 seahub/views/sysadmin.py:883
 msgid "Space Quota"
 msgstr "Kuota Ruang"
 
-#: seahub/api2/endpoints/admin/users.py:656
-#: seahub/api2/endpoints/admin/users.py:693
-#: seahub/organizations/api/admin/users.py:155
+#: seahub/api2/endpoints/admin/users.py:648
+#: seahub/api2/endpoints/admin/users.py:685
+#: seahub/organizations/api/admin/users.py:158
 msgid "There are more than 500 users, and sort is not offered."
 msgstr "Terdapat lebih dari 500 pengguna, fitur pengurutan tidak tersedia."
 
-#: seahub/api2/endpoints/admin/users.py:894
+#: seahub/api2/endpoints/admin/users.py:886
 #, python-format
 msgid "Successfully added user %(user)s."
 msgstr "Berhasil menambahkan pengguna %(user)s."
 
-#: seahub/api2/endpoints/admin/users.py:898
-#: seahub/api2/endpoints/admin/users_batch.py:390 seahub/views/sysadmin.py:633
+#: seahub/api2/endpoints/admin/users.py:890
+#: seahub/api2/endpoints/admin/users_batch.py:392 seahub/views/sysadmin.py:632
 #, python-format
 msgid "You are invited to join %s"
 msgstr "Anda diundang untuk bergabung dengan %s"
 
-#: seahub/api2/endpoints/admin/users.py:902
+#: seahub/api2/endpoints/admin/users.py:894
 #, python-format
 msgid "Successfully added user %(user)s. An email notification has been sent."
 msgstr "Berhasil menambahkan pengguna %(user)s. Notifikasi email telah dikirim."
 
-#: seahub/api2/endpoints/admin/users.py:905
+#: seahub/api2/endpoints/admin/users.py:897
 #, python-format
 msgid ""
 "Successfully added user %(user)s. But email notification can not be sent, "
 "because Email service is not properly configured."
 msgstr "Berhasil menambahkan pengguna %(user)s. Namun notifikasi email tidak dapat dikirim, karena layanan Email tidak dikonfigurasi dengan benar."
 
-#: seahub/api2/endpoints/admin/users.py:1440
+#: seahub/api2/endpoints/admin/users.py:1445
 msgid "Edit succeeded"
 msgstr "Pengeditan berhasil"
 
-#: seahub/api2/endpoints/admin/users.py:1446 seahub/views/sysadmin.py:530
+#: seahub/api2/endpoints/admin/users.py:1451 seahub/views/sysadmin.py:529
 #, python-format
 msgid "Your account on %s is activated"
 msgstr "Akun Anda di %s telah diaktifkan"
 
-#: seahub/api2/endpoints/admin/users.py:1453
+#: seahub/api2/endpoints/admin/users.py:1458
 msgid "Edit succeeded, an email has been sent."
 msgstr "Pengeditan berhasil, email telah dikirim."
 
-#: seahub/api2/endpoints/admin/users.py:1457
+#: seahub/api2/endpoints/admin/users.py:1462
 msgid ""
 "Edit succeeded, but failed to send email, please check your email "
 "configuration."
 msgstr "Pengeditan berhasil, tetapi gagal mengirim email, silakan periksa konfigurasi email Anda."
 
-#: seahub/api2/endpoints/admin/users.py:1543 seahub/auth/forms.py:194
+#: seahub/api2/endpoints/admin/users.py:1548 seahub/auth/forms.py:194
 #: seahub/organizations/api/admin/user_set_password.py:80
 #, python-format
 msgid "Reset Password on %s"
 msgstr "Atur Ulang Kata Sandi di %s"
 
-#: seahub/api2/endpoints/admin/users.py:1547
+#: seahub/api2/endpoints/admin/users.py:1552
 #: seahub/organizations/api/admin/user_set_password.py:84
 #, python-brace-format
 msgid "A password reset link has been sent to {contact_email}."
 msgstr "Tautan pengaturan ulang kata sandi telah dikirim ke {contact_email}."
 
-#: seahub/api2/endpoints/admin/users.py:1565 seahub/views/sysadmin.py:571
+#: seahub/api2/endpoints/admin/users.py:1570 seahub/views/sysadmin.py:570
 #, python-format
 msgid "Password has been reset on %s"
 msgstr "Kata sandi telah diatur ulang di %s"
 
-#: seahub/api2/endpoints/admin/users.py:1567
+#: seahub/api2/endpoints/admin/users.py:1572
 #, python-format
 msgid "Successfully reset password, an email has been sent to %(user)s."
 msgstr "Berhasil mengatur ulang kata sandi, email telah dikirim ke %(user)s."
 
-#: seahub/api2/endpoints/admin/users.py:1571 seahub/views/sysadmin.py:605
+#: seahub/api2/endpoints/admin/users.py:1576 seahub/views/sysadmin.py:604
 #, python-format
 msgid ""
 "Successfully reset password to %(passwd)s, but failed to send email to "
 "%(user)s, please check your email configuration."
 msgstr "Berhasil mengatur ulang kata sandi ke %(passwd)s, tetapi gagal mengirim email ke %(user)s, silakan periksa konfigurasi email Anda."
 
-#: seahub/api2/endpoints/admin/users.py:1574
+#: seahub/api2/endpoints/admin/users.py:1579
 #: seahub/organizations/api/admin/user_set_password.py:94
-#: seahub/views/sysadmin.py:609
+#: seahub/views/sysadmin.py:608
 #, python-format
 msgid "Successfully reset password to %(passwd)s for user %(user)s."
 msgstr "Berhasil mengatur ulang kata sandi ke %(passwd)s untuk pengguna %(user)s."
 
-#: seahub/api2/endpoints/admin/users.py:1577 seahub/views/sysadmin.py:612
+#: seahub/api2/endpoints/admin/users.py:1582 seahub/views/sysadmin.py:611
 #, python-format
 msgid ""
 "Successfully reset password to %(passwd)s for user %(user)s. But email "
@@ -460,54 +472,53 @@ msgstr "File virus tidak ditemukan."
 #: seahub/api2/endpoints/file_tag.py:175
 #: seahub/api2/endpoints/invitations.py:84
 #: seahub/api2/endpoints/repo_set_password.py:72
-#: seahub/api2/endpoints/repo_share_invitations.py:210
+#: seahub/api2/endpoints/repo_share_invitations.py:213
 #: seahub/api2/endpoints/send_upload_link_email.py:126
 #: seahub/api2/endpoints/send_upload_link_email.py:145
-#: seahub/api2/endpoints/share_links.py:615
+#: seahub/api2/endpoints/share_links.py:617
 #: seahub/api2/endpoints/subscription.py:52
 #: seahub/api2/endpoints/subscription.py:92
 #: seahub/api2/endpoints/subscription.py:129
-#: seahub/api2/endpoints/upload_links.py:335
-#: seahub/api2/endpoints/wiki2.py:523 seahub/api2/endpoints/wiki2.py:551
-#: seahub/api2/endpoints/wiki_pages.py:135 seahub/api2/views.py:4159
-#: seahub/notifications/models.py:618 seahub/notifications/models.py:659
-#: seahub/notifications/models.py:701 seahub/notifications/models.py:752
-#: seahub/notifications/models.py:808 seahub/notifications/models.py:835
-#: seahub/notifications/models.py:857 seahub/notifications/models.py:879
-#: seahub/notifications/models.py:901 seahub/notifications/models.py:926
-#: seahub/notifications/models.py:948 seahub/notifications/models.py:974
-#: seahub/notifications/models.py:991 seahub/notifications/models.py:1008
-#: seahub/notifications/models.py:1037 seahub/seadoc/apis.py:2886
-#: seahub/share/views.py:230 seahub/subscription/views.py:90
-#: seahub/utils/__init__.py:176 seahub/views/__init__.py:841
-#: seahub/views/ajax.py:398 seahub/views/ajax.py:402
-#: seahub/views/sysadmin.py:188 seahub/wiki/views.py:210
-#: seahub/wiki/views.py:217 seahub/wiki/views.py:226
+#: seahub/api2/endpoints/upload_links.py:336
+#: seahub/api2/endpoints/wiki2.py:521 seahub/api2/endpoints/wiki2.py:549
+#: seahub/api2/endpoints/wiki_pages.py:143 seahub/api2/views.py:4157
+#: seahub/notifications/models.py:628 seahub/notifications/models.py:669
+#: seahub/notifications/models.py:711 seahub/notifications/models.py:762
+#: seahub/notifications/models.py:818 seahub/notifications/models.py:845
+#: seahub/notifications/models.py:867 seahub/notifications/models.py:889
+#: seahub/notifications/models.py:911 seahub/notifications/models.py:936
+#: seahub/notifications/models.py:958 seahub/notifications/models.py:984
+#: seahub/notifications/models.py:1008 seahub/notifications/models.py:1025
+#: seahub/notifications/models.py:1042 seahub/notifications/models.py:1071
+#: seahub/seadoc/apis.py:2923 seahub/share/views.py:186
+#: seahub/subscription/views.py:90 seahub/utils/__init__.py:176
+#: seahub/views/__init__.py:843 seahub/views/ajax.py:398
+#: seahub/views/ajax.py:402 seahub/views/sysadmin.py:187
 msgid "Internal Server Error"
 msgstr "Kesalahan Server Internal"
 
 #: seahub/api2/endpoints/copy_move_task.py:81
 #: seahub/api2/endpoints/move_folder_merge.py:137
-#: seahub/api2/endpoints/via_repo_token.py:1384
+#: seahub/api2/endpoints/via_repo_token.py:1399
 msgid "Destination path is too long."
 msgstr "Jalur tujuan terlalu panjang."
 
 #: seahub/api2/endpoints/copy_move_task.py:91
 #: seahub/api2/endpoints/move_folder_merge.py:133
-#: seahub/api2/endpoints/via_repo_token.py:1380
+#: seahub/api2/endpoints/via_repo_token.py:1395
 msgid "Invalid destination path"
 msgstr "Jalur tujuan tidak valid"
 
 #: seahub/api2/endpoints/copy_move_task.py:148
 #: seahub/api2/endpoints/move_folder_merge.py:176
-#: seahub/api2/endpoints/repos_batch.py:497
-#: seahub/api2/endpoints/wiki2.py:2020 seahub/api2/views.py:2016
-#: seahub/api2/views.py:2056 seahub/api2/views.py:2118
-#: seahub/api2/views.py:2162 seahub/api2/views.py:2208
-#: seahub/api2/views.py:2257 seahub/api2/views.py:2718
-#: seahub/api2/views.py:2826 seahub/seadoc/apis.py:471
-#: seahub/seadoc/apis.py:598 seahub/seadoc/apis.py:692
-#: seahub/seadoc/apis.py:3249
+#: seahub/api2/endpoints/repos_batch.py:505
+#: seahub/api2/endpoints/wiki2.py:2032 seahub/api2/endpoints/wiki2.py:2079
+#: seahub/api2/views.py:2005 seahub/api2/views.py:2045
+#: seahub/api2/views.py:2107 seahub/api2/views.py:2152
+#: seahub/api2/views.py:2198 seahub/api2/views.py:2247
+#: seahub/api2/views.py:2715 seahub/api2/views.py:2823
+#: seahub/seadoc/apis.py:431 seahub/seadoc/apis.py:573
+#: seahub/seadoc/apis.py:674 seahub/seadoc/apis.py:3286
 msgid "Out of quota."
 msgstr "Kehabisan kuota."
 
@@ -517,12 +528,13 @@ msgid "Can not move folder %(src)s to its subfolder %(des)s"
 msgstr "Tidak dapat memindahkan folder %(src)s ke subfoldernya sendiri %(des)s"
 
 #: seahub/api2/endpoints/copy_move_task.py:180
-#: seahub/api2/endpoints/file.py:322 seahub/api2/endpoints/file.py:402
-#: seahub/api2/endpoints/file.py:517 seahub/api2/endpoints/file.py:593
-#: seahub/api2/endpoints/file.py:746 seahub/api2/endpoints/file.py:859
-#: seahub/api2/endpoints/via_repo_token.py:1124
-#: seahub/api2/endpoints/via_repo_token.py:1264
-#: seahub/api2/endpoints/wiki2.py:864
+#: seahub/api2/endpoints/file.py:323 seahub/api2/endpoints/file.py:403
+#: seahub/api2/endpoints/file.py:518 seahub/api2/endpoints/file.py:594
+#: seahub/api2/endpoints/file.py:739 seahub/api2/endpoints/file.py:852
+#: seahub/api2/endpoints/file.py:965
+#: seahub/api2/endpoints/via_repo_token.py:1139
+#: seahub/api2/endpoints/via_repo_token.py:1279
+#: seahub/api2/endpoints/wiki2.py:867
 msgid "File is locked"
 msgstr "File terkunci"
 
@@ -530,66 +542,72 @@ msgstr "File terkunci"
 msgid "Cancel failed"
 msgstr "Pembatalan gagal"
 
-#: seahub/api2/endpoints/dir_shared_items.py:356
-#: seahub/api2/endpoints/group_owned_libraries.py:953
+#: seahub/api2/endpoints/dir_shared_items.py:370
+#: seahub/api2/endpoints/group_owned_libraries.py:961
 msgid "username invalid."
 msgstr "nama pengguna tidak valid."
 
-#: seahub/api2/endpoints/dir_shared_items.py:365
-#: seahub/api2/endpoints/group_owned_libraries.py:962
+#: seahub/api2/endpoints/dir_shared_items.py:379
+#: seahub/api2/endpoints/group_owned_libraries.py:970
 #, python-format
 msgid "User %s not found."
 msgstr "Pengguna %s tidak ditemukan."
 
-#: seahub/api2/endpoints/dir_shared_items.py:396
-#: seahub/api2/endpoints/dir_shared_items.py:412
+#: seahub/api2/endpoints/dir_shared_items.py:410
+#: seahub/api2/endpoints/dir_shared_items.py:426
 #| msgid "Library can not be transferred to owner."
-msgid "Library can not be shared to owner"
-msgstr "Pustaka tidak dapat dibagikan kepada pemilik"
+msgid "Library can not be shared with owner"
+msgstr ""
 
-#: seahub/api2/endpoints/file.py:204 seahub/api2/endpoints/upload_links.py:540
-#: seahub/api2/endpoints/via_repo_token.py:964
-#: seahub/api2/endpoints/wiki2.py:661 seahub/api2/endpoints/wikis.py:128
-#: seahub/api2/views.py:2064 seahub/seadoc/apis.py:3256
+#: seahub/api2/endpoints/file.py:204 seahub/api2/endpoints/upload_links.py:548
+#: seahub/api2/endpoints/via_repo_token.py:978
+#: seahub/api2/endpoints/wiki2.py:659 seahub/api2/views.py:2053
+#: seahub/seadoc/apis.py:3293
 msgid "The number of files in library exceeds the limit"
 msgstr "Jumlah file dalam pustaka melebihi batas"
 
-#: seahub/api2/endpoints/file.py:310
+#: seahub/api2/endpoints/file.py:311
 #: seahub/api2/endpoints/file_participants.py:113
 #: seahub/api2/endpoints/file_tag.py:203 seahub/api2/endpoints/file_tag.py:216
-#: seahub/api2/endpoints/share_links.py:595
+#: seahub/api2/endpoints/share_links.py:597
 #: seahub/api2/endpoints/subscription.py:36
 #: seahub/api2/endpoints/subscription.py:72
 #: seahub/api2/endpoints/subscription.py:112
-#: seahub/api2/endpoints/upload_links.py:322
-#: seahub/api2/endpoints/wiki2.py:1706 seahub/api2/endpoints/wikis.py:108
-#: seahub/api2/endpoints/wikis.py:203 seahub/profile/forms.py:24
-#: seahub/profile/views.py:274 seahub/seadoc/apis.py:2870
-#: seahub/seadoc/views.py:37 seahub/seadoc/views.py:91
-#: seahub/seadoc/views.py:174 seahub/seadoc/views.py:220
-#: seahub/subscription/views.py:27 seahub/subscription/views.py:43
-#: seahub/thumbnail/views.py:54 seahub/thumbnail/views.py:124
-#: seahub/views/__init__.py:644 seahub/views/ajax.py:83
-#: seahub/views/ajax.py:113 seahub/views/ajax.py:119 seahub/views/sso.py:259
-#: seahub/views/sysadmin.py:139 seahub/views/sysadmin.py:155
-#: seahub/views/sysadmin.py:184
+#: seahub/api2/endpoints/upload_links.py:323
+#: seahub/api2/endpoints/wiki2.py:1721 seahub/api2/endpoints/wikis.py:132
+#: seahub/profile/forms.py:24 seahub/profile/views.py:289
+#: seahub/seadoc/apis.py:2907 seahub/seadoc/views.py:37
+#: seahub/seadoc/views.py:91 seahub/seadoc/views.py:174
+#: seahub/seadoc/views.py:223 seahub/subscription/views.py:27
+#: seahub/subscription/views.py:43 seahub/thumbnail/views.py:54
+#: seahub/thumbnail/views.py:124 seahub/views/__init__.py:646
+#: seahub/views/ajax.py:83 seahub/views/ajax.py:113 seahub/views/ajax.py:119
+#: seahub/views/sso.py:259 seahub/views/sysadmin.py:138
+#: seahub/views/sysadmin.py:154 seahub/views/sysadmin.py:183
 msgid "Permission denied."
 msgstr "Izin ditolak."
 
-#: seahub/api2/endpoints/file.py:333
+#: seahub/api2/endpoints/file.py:334
 msgid "File extension is not in the whitelist"
 msgstr "Ekstensi file tidak ada dalam daftar putih (whitelist)"
 
-#: seahub/api2/endpoints/file.py:764 seahub/api2/endpoints/file.py:784
-#: seahub/api2/endpoints/via_repo_token.py:1281
+#: seahub/api2/endpoints/file.py:637 seahub/api2/endpoints/seahub_io.py:47
+msgid ""
+"The Word document contains too much uncompressed content to convert. Please "
+"split it into smaller documents and try again."
+msgstr ""
+
+#: seahub/api2/endpoints/file.py:757 seahub/api2/endpoints/file.py:777
+#: seahub/api2/endpoints/file.py:1052
+#: seahub/api2/endpoints/via_repo_token.py:1296
 msgid "File is not locked."
 msgstr "File tidak terkunci."
 
-#: seahub/api2/endpoints/file.py:811 seahub/api2/endpoints/share_links.py:908
+#: seahub/api2/endpoints/file.py:804 seahub/api2/endpoints/share_links.py:914
 msgid "You can not refresh this file's lock."
 msgstr "Anda tidak dapat memperbarui kunci file ini."
 
-#: seahub/api2/endpoints/file_participants.py:120 seahub/seadoc/apis.py:2877
+#: seahub/api2/endpoints/file_participants.py:120 seahub/seadoc/apis.py:2914
 msgid "The participant already exists."
 msgstr "Peserta sudah ada."
 
@@ -609,10 +627,11 @@ msgstr "Pengguna %s sudah menjadi anggota grup."
 
 #: seahub/api2/endpoints/group_members.py:116
 #: seahub/api2/endpoints/group_members.py:367
-#: seahub/api2/endpoints/group_members.py:526 seahub/api2/views.py:1918
+#: seahub/api2/endpoints/group_members.py:526 seahub/api2/views.py:1907
 #: seahub/organizations/api/admin/user_repos.py:50
 #: seahub/organizations/api/admin/user_repos.py:103
-#: seahub/organizations/api/admin/users.py:337
+#: seahub/organizations/api/admin/user_two_factor_auth.py:47
+#: seahub/organizations/api/admin/users.py:340
 #, python-format
 msgid "User %s not found in organization."
 msgstr "Pengguna %s tidak ditemukan dalam organisasi."
@@ -625,7 +644,7 @@ msgid "User %s is an organization user."
 msgstr "Pengguna %s adalah pengguna organisasi."
 
 #: seahub/api2/endpoints/group_members.py:438 seahub/group/error_msg.py:17
-#: seahub/group/error_msg.py:23 seahub/views/file.py:571
+#: seahub/group/error_msg.py:23 seahub/views/file.py:581
 msgid "Group does not exist"
 msgstr "Grup tidak ada"
 
@@ -634,14 +653,14 @@ msgstr "Grup tidak ada"
 msgid "Email or LoginID"
 msgstr "Email atau ID Login"
 
-#: seahub/api2/endpoints/group_members.py:588 seahub/views/sysadmin.py:244
-#: seahub/views/sysadmin.py:352 seahub/views/sysadmin.py:734
-#: seahub/views/sysadmin.py:746 seahub/views/sysadmin.py:894
+#: seahub/api2/endpoints/group_members.py:588 seahub/views/sysadmin.py:243
+#: seahub/views/sysadmin.py:351 seahub/views/sysadmin.py:733
+#: seahub/views/sysadmin.py:745 seahub/views/sysadmin.py:893
 msgid "Failed to export Excel"
 msgstr "Gagal mengekspor Excel"
 
-#: seahub/api2/endpoints/group_owned_libraries.py:399
-#: seahub/api2/endpoints/group_owned_libraries.py:675
+#: seahub/api2/endpoints/group_owned_libraries.py:404
+#: seahub/api2/endpoints/group_owned_libraries.py:680
 msgid "Permission already exists."
 msgstr "Izin sudah ada."
 
@@ -652,7 +671,7 @@ msgstr "%(user)s mencabut akses Anda ke %(site_name)s."
 
 #: seahub/api2/endpoints/invitations.py:55
 #: seahub/api2/endpoints/invitations.py:123
-#: seahub/api2/endpoints/repo_share_invitations.py:164
+#: seahub/api2/endpoints/repo_share_invitations.py:167
 msgid "The email address is not allowed to be invited as a guest."
 msgstr "Alamat email tidak diizinkan untuk diundang sebagai tamu."
 
@@ -664,103 +683,105 @@ msgstr "%s sudah diundang."
 
 #: seahub/api2/endpoints/invitations.py:68
 #: seahub/api2/endpoints/invitations.py:144
-#: seahub/api2/endpoints/repo_share_invitations.py:175
-#: seahub/api2/endpoints/share_link_auth.py:138 seahub/base/accounts.py:1253
-#: seahub/organizations/api/admin/users.py:268
+#: seahub/api2/endpoints/repo_share_invitations.py:178
+#: seahub/api2/endpoints/share_link_auth.py:138 seahub/base/accounts.py:1257
+#: seahub/organizations/api/admin/users.py:271
 #, python-format
 msgid "User %s already exists."
 msgstr "Pengguna %s sudah ada."
 
 #: seahub/api2/endpoints/invitations.py:72
 #: seahub/api2/endpoints/invitations.py:151
-#: seahub/api2/endpoints/repo_share_invitations.py:182
+#: seahub/api2/endpoints/repo_share_invitations.py:185
 msgid ""
 "An (inactive) regular account already exists for this mail address, can not "
 "proceed to create guest account"
 msgstr "Akun reguler (tidak aktif) sudah terdaftar untuk alamat email ini, tidak dapat melanjutkan pembuatan akun tamu"
 
 #: seahub/api2/endpoints/invitations.py:165
-#: seahub/api2/endpoints/repo_share_invitations.py:224
+#: seahub/api2/endpoints/repo_share_invitations.py:227
 #: seahub/api2/endpoints/send_share_link_email.py:34
 #: seahub/api2/endpoints/send_upload_link_email.py:34 seahub/auth/forms.py:153
-#: seahub/organizations/api/admin/users.py:791
+#: seahub/organizations/api/admin/users.py:798
 msgid ""
 "Failed to send email, email service is not properly configured, please "
 "contact administrator."
 msgstr "Gagal mengirim email, layanan email tidak dikonfigurasi dengan benar, silakan hubungi administrator."
 
-#: seahub/api2/endpoints/multi_share_links.py:108
-#: seahub/api2/endpoints/multi_share_links.py:367
-#: seahub/api2/endpoints/share_links.py:357
-#: seahub/api2/endpoints/upload_links.py:171
+#: seahub/api2/endpoints/multi_share_links.py:121
+#: seahub/api2/endpoints/multi_share_links.py:380
+#: seahub/api2/endpoints/share_links.py:359
+#: seahub/api2/endpoints/upload_links.py:172 seahub/share/utils.py:283
 msgid "Password is required."
 msgstr "Kata sandi diperlukan."
 
-#: seahub/api2/endpoints/multi_share_links.py:113
-#: seahub/api2/endpoints/share_links.py:363
-#: seahub/api2/endpoints/upload_links.py:177
-#: seahub/api2/endpoints/webdav_secret.py:60
+#: seahub/api2/endpoints/multi_share_links.py:126
+#: seahub/api2/endpoints/share_links.py:365
+#: seahub/api2/endpoints/upload_links.py:178
+#: seahub/api2/endpoints/webdav_secret.py:60 seahub/share/utils.py:289
 msgid "Password is too short."
 msgstr "Kata sandi terlalu pendek."
 
-#: seahub/api2/endpoints/multi_share_links.py:117
-#: seahub/api2/endpoints/share_links.py:367
-#: seahub/api2/endpoints/upload_links.py:181
-#: seahub/api2/endpoints/webdav_secret.py:64
+#: seahub/api2/endpoints/multi_share_links.py:130
+#: seahub/api2/endpoints/share_links.py:369
+#: seahub/api2/endpoints/upload_links.py:182
+#: seahub/api2/endpoints/webdav_secret.py:64 seahub/share/utils.py:291
 msgid "Password is too weak."
 msgstr "Kata sandi terlalu lemah."
 
-#: seahub/api2/endpoints/multi_share_links.py:121
-#: seahub/api2/endpoints/share_links.py:371
-#: seahub/api2/endpoints/upload_links.py:185
-#: seahub/api2/endpoints/webdav_secret.py:52
+#: seahub/api2/endpoints/multi_share_links.py:134
+#: seahub/api2/endpoints/share_links.py:373
+#: seahub/api2/endpoints/upload_links.py:186
+#: seahub/api2/endpoints/webdav_secret.py:52 seahub/share/utils.py:293
 msgid ""
 "Password can only contain number, upper letter, lower letter and other "
 "symbols."
 msgstr "Kata sandi hanya boleh berisi angka, huruf besar, huruf kecil, dan simbol lainnya."
 
-#: seahub/api2/endpoints/multi_share_links.py:144
-#: seahub/api2/endpoints/multi_share_links.py:390
-#: seahub/api2/endpoints/share_links.py:394
-#: seahub/api2/endpoints/share_links.py:739
-#: seahub/api2/endpoints/upload_links.py:208
-#: seahub/api2/endpoints/upload_links.py:397 seahub/api2/views.py:3719
+#: seahub/api2/endpoints/multi_share_links.py:157
+#: seahub/api2/endpoints/multi_share_links.py:403
+#: seahub/api2/endpoints/share_links.py:396
+#: seahub/api2/endpoints/share_links.py:745
+#: seahub/api2/endpoints/upload_links.py:209
+#: seahub/api2/endpoints/upload_links.py:405 seahub/api2/views.py:3717
+#: seahub/share/utils.py:312
 #, python-format
 msgid "Expire days should be greater or equal to %s"
 msgstr "Hari kedaluwarsa harus lebih besar atau sama dengan %s"
 
-#: seahub/api2/endpoints/multi_share_links.py:149
-#: seahub/api2/endpoints/multi_share_links.py:396
-#: seahub/api2/endpoints/share_links.py:400
-#: seahub/api2/endpoints/share_links.py:745
-#: seahub/api2/endpoints/upload_links.py:214
-#: seahub/api2/endpoints/upload_links.py:403 seahub/api2/views.py:3725
+#: seahub/api2/endpoints/multi_share_links.py:162
+#: seahub/api2/endpoints/multi_share_links.py:409
+#: seahub/api2/endpoints/share_links.py:402
+#: seahub/api2/endpoints/share_links.py:751
+#: seahub/api2/endpoints/upload_links.py:215
+#: seahub/api2/endpoints/upload_links.py:411 seahub/api2/views.py:3723
+#: seahub/share/utils.py:314
 #, python-format
 msgid "Expire days should be less than or equal to %s"
 msgstr "Hari kedaluwarsa harus kurang dari atau sama dengan %s"
 
-#: seahub/api2/endpoints/multi_share_links.py:169
-#: seahub/api2/endpoints/multi_share_links.py:418
-#: seahub/api2/endpoints/share_links.py:422
-#: seahub/api2/endpoints/share_links.py:769
-#: seahub/api2/endpoints/upload_links.py:236
-#: seahub/api2/endpoints/upload_links.py:427
+#: seahub/api2/endpoints/multi_share_links.py:182
+#: seahub/api2/endpoints/multi_share_links.py:431
+#: seahub/api2/endpoints/share_links.py:424
+#: seahub/api2/endpoints/share_links.py:775
+#: seahub/api2/endpoints/upload_links.py:237
+#: seahub/api2/endpoints/upload_links.py:435 seahub/share/utils.py:335
 #, python-format
 msgid "Expiration time should be later than %s."
 msgstr "Waktu kedaluwarsa harus lebih lambat dari %s."
 
-#: seahub/api2/endpoints/multi_share_links.py:178
-#: seahub/api2/endpoints/multi_share_links.py:427
-#: seahub/api2/endpoints/share_links.py:431
-#: seahub/api2/endpoints/share_links.py:778
-#: seahub/api2/endpoints/upload_links.py:245
-#: seahub/api2/endpoints/upload_links.py:436
+#: seahub/api2/endpoints/multi_share_links.py:191
+#: seahub/api2/endpoints/multi_share_links.py:440
+#: seahub/api2/endpoints/share_links.py:433
+#: seahub/api2/endpoints/share_links.py:784
+#: seahub/api2/endpoints/upload_links.py:246
+#: seahub/api2/endpoints/upload_links.py:444 seahub/share/utils.py:337
 #, python-format
 msgid "Expiration time should be earlier than %s."
 msgstr "Waktu kedaluwarsa harus lebih awal dari %s."
 
 #: seahub/api2/endpoints/query_copy_move_progress.py:47
-#: seahub/seadoc/apis.py:745
+#: seahub/seadoc/apis.py:727
 #: seahub/templates/remote_user/create_unknown_user_false.html:4
 #: seahub/templates/remote_user/error.html:4
 msgid "Error"
@@ -773,7 +794,7 @@ msgstr "Pustaka ini belum didekripsi."
 #: seahub/api2/endpoints/repo_send_new_password.py:45
 #: seahub/api2/endpoints/user.py:90 seahub/api2/endpoints/user.py:97
 #: seahub/api2/endpoints/user.py:113 seahub/group/views.py:187
-#: seahub/organizations/api/admin/users.py:787
+#: seahub/organizations/api/admin/users.py:794
 msgid "Feature disabled."
 msgstr "Fitur dinonaktifkan."
 
@@ -787,11 +808,11 @@ msgstr "Tidak dapat mengatur ulang kata sandi pustaka ini."
 msgid "New password of library %s"
 msgstr "Kata sandi baru pustaka %s"
 
-#: seahub/api2/endpoints/repo_set_password.py:69 seahub/api2/views.py:4156
+#: seahub/api2/endpoints/repo_set_password.py:69 seahub/api2/views.py:4154
 msgid "Wrong password"
 msgstr "Kata sandi salah"
 
-#: seahub/api2/endpoints/repo_set_password.py:75 seahub/api2/views.py:4162
+#: seahub/api2/endpoints/repo_set_password.py:75 seahub/api2/views.py:4160
 msgid "Decrypt library error"
 msgstr "Kesalahan dekripsi pustaka"
 
@@ -799,44 +820,46 @@ msgstr "Kesalahan dekripsi pustaka"
 msgid "Wrong old password"
 msgstr "Kata sandi lama salah"
 
-#: seahub/api2/endpoints/repos_batch.py:1300
-#: seahub/api2/endpoints/repos_batch.py:1559
-#: seahub/api2/endpoints/repos_batch.py:1651
-#: seahub/api2/endpoints/repos_batch.py:1732
+#: seahub/api2/endpoints/repos_batch.py:1312
+#: seahub/api2/endpoints/repos_batch.py:1575
+#: seahub/api2/endpoints/repos_batch.py:1667
+#: seahub/api2/endpoints/repos_batch.py:1748
 #, python-format
 msgid "File %s is locked."
 msgstr "File %s terkunci."
 
-#: seahub/api2/endpoints/repos_batch.py:1310
-#: seahub/api2/endpoints/repos_batch.py:1569
+#: seahub/api2/endpoints/repos_batch.py:1322
+#: seahub/api2/endpoints/repos_batch.py:1585
 #, python-format
 msgid "Can't move folder %s, please check its permission."
 msgstr "Tidak dapat memindahkan folder %s, silakan periksa izinnya."
 
-#: seahub/api2/endpoints/repos_batch.py:1659
+#: seahub/api2/endpoints/repos_batch.py:1675
 #, python-format
 msgid "Can't delete folder %s, please check its permission."
 msgstr "Tidak dapat menghapus folder %s, silakan periksa izinnya."
 
 #: seahub/api2/endpoints/send_share_link_email.py:82
-#: seahub/notifications/models.py:1077
+#: seahub/notifications/models.py:1111
 msgid "file"
 msgstr "file"
 
 #: seahub/api2/endpoints/send_share_link_email.py:83
 #, python-format
-msgid "A file is shared to you on %s"
-msgstr "Sebuah file dibagikan kepada Anda di %s"
+#| msgid "A file is shared to you on %s"
+msgid "A file is shared with you on %s"
+msgstr ""
 
 #: seahub/api2/endpoints/send_share_link_email.py:85
-#: seahub/notifications/models.py:1077
+#: seahub/notifications/models.py:1111
 msgid "folder"
 msgstr "folder"
 
 #: seahub/api2/endpoints/send_share_link_email.py:86
 #, python-format
-msgid "A folder is shared to you on %s"
-msgstr "Sebuah folder dibagikan kepada Anda di %s"
+#| msgid "A folder is shared to you on %s"
+msgid "A folder is shared with you on %s"
+msgstr ""
 
 #: seahub/api2/endpoints/send_share_link_email.py:127
 #, python-format
@@ -846,8 +869,9 @@ msgstr "Kata sandi untuk %s yang dibagikan di %s"
 
 #: seahub/api2/endpoints/send_upload_link_email.py:73
 #, python-format
-msgid "An upload link is shared to you on %s"
-msgstr "Tautan unggahan dibagikan kepada Anda di %s"
+#| msgid "An upload link is shared to you on %s"
+msgid "An upload link is shared with you on %s"
+msgstr ""
 
 #: seahub/api2/endpoints/send_upload_link_email.py:88
 msgid "email invalid."
@@ -874,16 +898,16 @@ msgstr "Email %s sudah ada."
 msgid "Email %s is invalid."
 msgstr "Email %s tidak valid."
 
-#: seahub/api2/endpoints/share_links.py:500
-#: seahub/api2/endpoints/share_links.py:509
+#: seahub/api2/endpoints/share_links.py:502
+#: seahub/api2/endpoints/share_links.py:511
 #, python-format
 msgid "Share link %s already exists."
 msgstr "Tautan berbagi %s sudah ada."
 
 #: seahub/api2/endpoints/subscription.py:32
 #: seahub/api2/endpoints/subscription.py:68
-#: seahub/api2/endpoints/subscription.py:108 seahub/oauth/views.py:288
-#: seahub/oauth/views.py:300 seahub/organizations/api/admin/info.py:139
+#: seahub/api2/endpoints/subscription.py:108 seahub/oauth/views.py:383
+#: seahub/oauth/views.py:395 seahub/organizations/api/admin/info.py:143
 #: seahub/organizations/api/admin/logo.py:33
 #: seahub/organizations/api/admin/logo.py:42 seahub/subscription/views.py:24
 #: seahub/subscription/views.py:40 seahub/weixin/views.py:41
@@ -927,46 +951,50 @@ msgid ""
 "%(nb_max_avatars)d."
 msgstr "Anda sudah memiliki %(nb_avatars)d avatar, dan jumlah maksimum yang diizinkan adalah %(nb_max_avatars)d."
 
+#: seahub/api2/endpoints/via_repo_token.py:3012 seahub/share/decorators.py:125
+msgid "The number of share link exceeds the limit."
+msgstr "Jumlah tautan berbagi melebihi batas."
+
 #: seahub/api2/endpoints/webdav_secret.py:56
 #| msgid "Length of WebDav password should be less than 30."
 msgid "Length of WebDAV password should be less than 30."
 msgstr "Panjang kata sandi WebDAV harus kurang dari 30."
 
-#: seahub/api2/endpoints/wiki2.py:264 seahub/api2/endpoints/wiki2.py:1721
-#: seahub/api2/endpoints/wikis.py:212
+#: seahub/api2/endpoints/wiki2.py:262 seahub/api2/endpoints/wiki2.py:1736
+#: seahub/api2/endpoints/wikis.py:141
 msgid "Name can only contain letters, numbers, blank, hyphen or underscore."
 msgstr "Nama hanya boleh berisi huruf, angka, kosong, tanda hubung, atau garis bawah."
 
-#: seahub/api2/endpoints/wiki2.py:1463
+#: seahub/api2/endpoints/wiki2.py:1471
 msgid "URL is invalid"
 msgstr "URL tidak valid"
 
-#: seahub/api2/endpoints/wiki2.py:1467
+#: seahub/api2/endpoints/wiki2.py:1475
 msgid "The custom part of URL should have 5-30 characters."
 msgstr "Bagian khusus URL harus berisi 5-30 karakter."
 
-#: seahub/api2/endpoints/wiki2.py:1494
+#: seahub/api2/endpoints/wiki2.py:1502
 msgid "This custom domain is already in use and cannot be used for your wiki"
 msgstr "Domain khusus ini sudah digunakan dan tidak dapat digunakan untuk wiki Anda"
 
-#: seahub/api2/endpoints/wikis.py:115 seahub/api2/endpoints/wikis.py:219
+#: seahub/api2/endpoints/wikis.py:128
+msgid "Wiki not found."
+msgstr "Wiki tidak ditemukan."
+
+#: seahub/api2/endpoints/wikis.py:137
+msgid "Name is required."
+msgstr "Nama diperlukan."
+
+#: seahub/api2/endpoints/wikis.py:148
 #, python-format
 msgid "%s is taken by others, please try another name."
 msgstr "%s sudah digunakan orang lain, silakan coba nama lain."
 
-#: seahub/api2/endpoints/wikis.py:199
-msgid "Wiki not found."
-msgstr "Wiki tidak ditemukan."
-
-#: seahub/api2/endpoints/wikis.py:208
-msgid "Name is required."
-msgstr "Nama diperlukan."
-
-#: seahub/api2/utils.py:339
+#: seahub/api2/utils.py:340
 msgid "A share link for you"
 msgstr "Tautan berbagi untuk Anda"
 
-#: seahub/api2/views.py:1914
+#: seahub/api2/views.py:1903
 #| msgid "Permission error: only group staff can add member"
 msgid "Permission error: you are not the admin of the department"
 msgstr "Kesalahan izin: Anda bukan admin departemen"
@@ -981,16 +1009,17 @@ msgid "Email or Username"
 msgstr "Email atau Nama Pengguna"
 
 #: seahub/auth/forms.py:33 seahub/auth/forms.py:267
-#: seahub/base/accounts.py:1230
+#: seahub/base/accounts.py:1234
 #: seahub/invitations/templates/invitations/token_view.html:15
 #: seahub/organizations/templates/organizations/org_register.html:49
-#: seahub/share/views.py:224 seahub/templates/decrypt_repo_form.html:10
+#: seahub/share/views.py:180 seahub/templates/decrypt_repo_form.html:56
+#: seahub/templates/decrypt_repo_form.html:57
 #: seahub/templates/registration/login.html:52
 #: seahub/templates/registration/password_set_form.html:18
 #: seahub/templates/registration/registration_form.html:34
 #: seahub/templates/share_access_validation.html:23
-#: seahub/templates/sysadmin/sudo_mode.html:43 seahub/views/sysadmin.py:867
-#: seahub/views/sysadmin.py:882
+#: seahub/templates/sysadmin/sudo_mode.html:43 seahub/views/sysadmin.py:866
+#: seahub/views/sysadmin.py:881
 msgid "Password"
 msgstr "Kata Sandi"
 
@@ -1035,7 +1064,7 @@ msgid "New password confirmation"
 msgstr "Konfirmasi kata sandi baru"
 
 #: seahub/auth/forms.py:232 seahub/auth/forms.py:279
-#: seahub/base/accounts.py:1285 seahub/organizations/forms.py:71
+#: seahub/base/accounts.py:1289 seahub/organizations/forms.py:73
 msgid "The two password fields didn't match."
 msgstr "Kedua kolom kata sandi tidak cocok."
 
@@ -1047,12 +1076,13 @@ msgstr "Kata sandi lama"
 msgid "Your old password was entered incorrectly. Please enter it again."
 msgstr "Kata sandi lama Anda salah. Silakan masukkan lagi."
 
-#: seahub/auth/forms.py:268 seahub/base/accounts.py:1232
+#: seahub/auth/forms.py:268 seahub/base/accounts.py:1236
 msgid "Password (again)"
 msgstr "Kata sandi (lagi)"
 
 #: seahub/auth/forms.py:299 seahub/forms.py:35 seahub/invitations/views.py:39
-#: seahub/invitations/views.py:54 seahub/organizations/forms.py:49
+#: seahub/invitations/views.py:54 seahub/organizations/forms.py:44
+#: seahub/organizations/forms.py:51 seahub/organizations/views.py:265
 #: seahub/profile/forms.py:46
 msgid "A user with this email already exists."
 msgstr "Pengguna dengan email ini sudah ada."
@@ -1065,7 +1095,7 @@ msgstr "Akun ini telah dibekukan karena terlalu banyak upaya login yang gagal."
 msgid "Logged out"
 msgstr "Log keluar"
 
-#: seahub/auth/views.py:388 seahub/organizations/views.py:241
+#: seahub/auth/views.py:388 seahub/organizations/views.py:242
 msgid "Cloudflare Turnstile check failed. Please refresh and try again."
 msgstr "Pemeriksaan Cloudflare Turnstile gagal. Silakan segarkan dan coba lagi."
 
@@ -1099,44 +1129,44 @@ msgstr "Berhasil memperbarui avatar Anda."
 msgid "Successfully deleted the requested avatars."
 msgstr "Berhasil menghapus avatar yang diminta."
 
-#: seahub/base/accounts.py:705 seahub/base/accounts.py:736
+#: seahub/base/accounts.py:709 seahub/base/accounts.py:740
 #, python-format
 msgid "Account %(account)s froze on %(site)s."
 msgstr "Akun %(account)s dibekukan di %(site)s."
 
-#: seahub/base/accounts.py:1220
+#: seahub/base/accounts.py:1224
 msgid "Email address"
 msgstr "Alamat email"
 
-#: seahub/base/accounts.py:1226
+#: seahub/base/accounts.py:1230
 msgid "Username"
 msgstr "Nama Pengguna"
 
-#: seahub/base/accounts.py:1227
+#: seahub/base/accounts.py:1231
 msgid "This value must be of length 40"
 msgstr "Nilai ini harus sepanjang 40 karakter"
 
-#: seahub/base/accounts.py:1246
+#: seahub/base/accounts.py:1250
 msgid "Enter a valid email address."
 msgstr "Masukkan alamat email yang valid."
 
-#: seahub/base/accounts.py:1257
+#: seahub/base/accounts.py:1261
 msgid "Invalid user id."
 msgstr "ID pengguna tidak valid."
 
-#: seahub/base/accounts.py:1307
+#: seahub/base/accounts.py:1311
 msgid "name"
 msgstr "nama"
 
-#: seahub/base/accounts.py:1310
+#: seahub/base/accounts.py:1314
 msgid "department"
 msgstr "departemen"
 
-#: seahub/base/accounts.py:1313
+#: seahub/base/accounts.py:1317
 msgid "telephone"
 msgstr "telepon"
 
-#: seahub/base/accounts.py:1316
+#: seahub/base/accounts.py:1320
 msgid "note"
 msgstr "catatan"
 
@@ -1188,7 +1218,7 @@ msgid "File Path"
 msgstr "Jalur File"
 
 #: seahub/base/management/commands/export_file_access_log.py:85
-#: seahub/base/templatetags/seahub_tags.py:141
+#: seahub/base/templatetags/seahub_tags.py:142
 msgid "Deleted"
 msgstr "Dihapus"
 
@@ -1199,66 +1229,66 @@ msgstr "Pengguna Anonim"
 
 #: seahub/base/management/commands/export_users.py:43
 #: seahub/base/management/commands/export_users.py:47
-#: seahub/views/sysadmin.py:253 seahub/views/sysadmin.py:257
+#: seahub/views/sysadmin.py:252 seahub/views/sysadmin.py:256
 msgid "Status"
 msgstr "Status"
 
 #: seahub/base/management/commands/export_users.py:43
-#: seahub/views/sysadmin.py:253 seahub/views/sysadmin.py:869
+#: seahub/views/sysadmin.py:252 seahub/views/sysadmin.py:868
 msgid "Role"
 msgstr "Peran"
 
 #: seahub/base/management/commands/export_users.py:45
 #: seahub/base/management/commands/export_users.py:49
-#: seahub/views/sysadmin.py:255 seahub/views/sysadmin.py:259
-#: seahub/views/sysadmin.py:737
+#: seahub/views/sysadmin.py:254 seahub/views/sysadmin.py:258
+#: seahub/views/sysadmin.py:736
 msgid "Create At"
 msgstr "Dibuat Pada"
 
 #: seahub/base/management/commands/export_users.py:45
 #: seahub/base/management/commands/export_users.py:49
-#: seahub/views/sysadmin.py:255 seahub/views/sysadmin.py:259
+#: seahub/views/sysadmin.py:254 seahub/views/sysadmin.py:258
 msgid "Last Login"
 msgstr "Login Terakhir"
 
 #: seahub/base/management/commands/export_users.py:45
 #: seahub/base/management/commands/export_users.py:49
-#: seahub/institutions/views.py:187 seahub/views/sysadmin.py:255
-#: seahub/views/sysadmin.py:259
+#: seahub/institutions/views.py:187 seahub/views/sysadmin.py:254
+#: seahub/views/sysadmin.py:258
 msgid "Admin"
 msgstr "Admin"
 
 #: seahub/base/management/commands/export_users.py:45
 #: seahub/base/management/commands/export_users.py:49
-#: seahub/views/sysadmin.py:255 seahub/views/sysadmin.py:259
+#: seahub/views/sysadmin.py:254 seahub/views/sysadmin.py:258
 msgid "LDAP(imported)"
 msgstr "LDAP(diimpor)"
 
 #: seahub/base/management/commands/export_users.py:118
-#: seahub/views/sysadmin.py:315
+#: seahub/views/sysadmin.py:314
 msgid "Active"
 msgstr "Aktif"
 
 #: seahub/base/management/commands/export_users.py:120
-#: seahub/views/sysadmin.py:317
+#: seahub/views/sysadmin.py:316
 msgid "Inactive"
 msgstr "Tidak Aktif"
 
 #: seahub/base/management/commands/export_users.py:126
 #: seahub/base/management/commands/export_users.py:127
-#: seahub/templates/client_login_confirm.html:10 seahub/views/sysadmin.py:323
-#: seahub/views/sysadmin.py:324
+#: seahub/templates/client_login_confirm.html:10 seahub/views/sysadmin.py:322
+#: seahub/views/sysadmin.py:323
 msgid "Yes"
 msgstr "Ya"
 
 #: seahub/base/management/commands/export_users.py:132
-#: seahub/views/sysadmin.py:329
+#: seahub/views/sysadmin.py:328
 msgid "Guest"
 msgstr "Tamu"
 
 #: seahub/base/management/commands/export_users.py:134
 #: seahub/base/management/commands/export_users.py:138
-#: seahub/views/sysadmin.py:331 seahub/views/sysadmin.py:335
+#: seahub/views/sysadmin.py:330 seahub/views/sysadmin.py:334
 msgid "Default"
 msgstr "Default"
 
@@ -1273,145 +1303,145 @@ msgstr "Tim {org_name} tidak aktif."
 msgid "Please contact {SUPPORT_EMAIL} if you want to activate the team."
 msgstr "Silakan hubungi {SUPPORT_EMAIL} jika Anda ingin mengaktifkan tim."
 
-#: seahub/base/templatetags/seahub_tags.py:140
+#: seahub/base/templatetags/seahub_tags.py:141
 msgid "Added"
 msgstr "Ditambahkan"
 
-#: seahub/base/templatetags/seahub_tags.py:142
+#: seahub/base/templatetags/seahub_tags.py:143
 msgid "Removed"
 msgstr "Dihapus"
 
-#: seahub/base/templatetags/seahub_tags.py:143
+#: seahub/base/templatetags/seahub_tags.py:144
 msgid "Modified"
 msgstr "Dimodifikasi"
 
-#: seahub/base/templatetags/seahub_tags.py:144
+#: seahub/base/templatetags/seahub_tags.py:145
 msgid "Renamed"
 msgstr "Dinamai ulang"
 
-#: seahub/base/templatetags/seahub_tags.py:145
+#: seahub/base/templatetags/seahub_tags.py:146
 msgid "Moved"
 msgstr "Dipindahkan"
 
-#: seahub/base/templatetags/seahub_tags.py:146
+#: seahub/base/templatetags/seahub_tags.py:147
 msgid "Added folder"
 msgstr "Menambahkan folder"
 
-#: seahub/base/templatetags/seahub_tags.py:147
+#: seahub/base/templatetags/seahub_tags.py:148
 msgid "Removed folder"
 msgstr "Menghapus folder"
 
-#: seahub/base/templatetags/seahub_tags.py:148
+#: seahub/base/templatetags/seahub_tags.py:149
 #: seahub/notifications/management/commands/send_file_updates.py:172
 msgid "Renamed folder"
 msgstr "Menamai ulang folder"
 
-#: seahub/base/templatetags/seahub_tags.py:149
+#: seahub/base/templatetags/seahub_tags.py:150
 #: seahub/notifications/management/commands/send_file_updates.py:177
 msgid "Moved folder"
 msgstr "Memindahkan folder"
 
-#: seahub/base/templatetags/seahub_tags.py:150
+#: seahub/base/templatetags/seahub_tags.py:151
 msgid "Added or modified"
 msgstr "Ditambahkan atau dimodifikasi"
 
-#: seahub/base/templatetags/seahub_tags.py:165
-#: seahub/base/templatetags/seahub_tags.py:236
+#: seahub/base/templatetags/seahub_tags.py:166
+#: seahub/base/templatetags/seahub_tags.py:237
 msgid "Reverted library to status at"
 msgstr "Mengembalikan pustaka ke status pada"
 
-#: seahub/base/templatetags/seahub_tags.py:168
-#: seahub/base/templatetags/seahub_tags.py:239
+#: seahub/base/templatetags/seahub_tags.py:169
+#: seahub/base/templatetags/seahub_tags.py:240
 #, python-format
 msgid "Reverted file \"%(file)s\" to status at %(time)s."
 msgstr "Mengembalikan file \"%(file)s\" ke status pada %(time)s."
 
-#: seahub/base/templatetags/seahub_tags.py:172
-#: seahub/base/templatetags/seahub_tags.py:243
+#: seahub/base/templatetags/seahub_tags.py:173
+#: seahub/base/templatetags/seahub_tags.py:244
 msgid "Recovered deleted folder"
 msgstr "Memulihkan folder yang dihapus"
 
-#: seahub/base/templatetags/seahub_tags.py:174
-#: seahub/base/templatetags/seahub_tags.py:245 seahub/views/ajax.py:457
+#: seahub/base/templatetags/seahub_tags.py:175
+#: seahub/base/templatetags/seahub_tags.py:246 seahub/views/ajax.py:457
 msgid "Changed library name or description"
 msgstr "Mengubah nama atau deskripsi pustaka"
 
-#: seahub/base/templatetags/seahub_tags.py:176
-#: seahub/base/templatetags/seahub_tags.py:247
+#: seahub/base/templatetags/seahub_tags.py:177
+#: seahub/base/templatetags/seahub_tags.py:248
 msgid "Auto merge by seafile system"
 msgstr "Penggabungan otomatis oleh sistem Seafile"
 
-#: seahub/base/templatetags/seahub_tags.py:178
-#: seahub/base/templatetags/seahub_tags.py:249
+#: seahub/base/templatetags/seahub_tags.py:179
+#: seahub/base/templatetags/seahub_tags.py:250
 #: seahub/notifications/management/commands/send_file_updates.py:112
 msgid "Created library"
 msgstr "Membuat pustaka"
 
-#: seahub/base/templatetags/seahub_tags.py:329
-#: seahub/base/templatetags/seahub_tags.py:365
+#: seahub/base/templatetags/seahub_tags.py:330
+#: seahub/base/templatetags/seahub_tags.py:366
 msgid "Just now"
 msgstr "Baru saja"
 
-#: seahub/base/templatetags/seahub_tags.py:340
+#: seahub/base/templatetags/seahub_tags.py:341
 #, python-format
 msgid "%(days)d day ago"
 msgid_plural "%(days)d days ago"
 msgstr[0] "%(days)d days ago"
 
-#: seahub/base/templatetags/seahub_tags.py:347
+#: seahub/base/templatetags/seahub_tags.py:348
 #, python-format
 msgid "%(hours)d hour ago"
 msgid_plural "%(hours)d hours ago"
 msgstr[0] "%(hours)d hours ago"
 
-#: seahub/base/templatetags/seahub_tags.py:354
+#: seahub/base/templatetags/seahub_tags.py:355
 #, python-format
 msgid "%(minutes)d minute ago"
 msgid_plural "%(minutes)d minutes ago"
 msgstr[0] "%(minutes)d minutes ago"
 
-#: seahub/base/templatetags/seahub_tags.py:360
+#: seahub/base/templatetags/seahub_tags.py:361
 #, python-format
 msgid "%(seconds)d second ago"
 msgid_plural "%(seconds)d seconds ago"
 msgstr[0] "%(seconds)d seconds ago"
 
-#: seahub/base/templatetags/seahub_tags.py:502
+#: seahub/base/templatetags/seahub_tags.py:503
 msgid "Read-Write"
 msgstr "Baca-Tulis"
 
-#: seahub/base/templatetags/seahub_tags.py:504
+#: seahub/base/templatetags/seahub_tags.py:505
 msgid "Read-Only"
 msgstr "Baca Saja"
 
-#: seahub/base/templatetags/seahub_tags.py:528
-#: seahub/base/templatetags/seahub_tags.py:540
+#: seahub/base/templatetags/seahub_tags.py:529
+#: seahub/base/templatetags/seahub_tags.py:541
 #, python-format
 msgid "%(size)d byte"
 msgid_plural "%(size)d bytes"
 msgstr[0] "%(size)d bytes"
 
-#: seahub/base/templatetags/seahub_tags.py:542
+#: seahub/base/templatetags/seahub_tags.py:543
 #, python-format
 msgid "%s KB"
 msgstr "%s KB"
 
-#: seahub/base/templatetags/seahub_tags.py:544
+#: seahub/base/templatetags/seahub_tags.py:545
 #, python-format
 msgid "%s MB"
 msgstr "%s MB"
 
-#: seahub/base/templatetags/seahub_tags.py:546
+#: seahub/base/templatetags/seahub_tags.py:547
 #, python-format
 msgid "%s GB"
 msgstr "%s GB"
 
-#: seahub/base/templatetags/seahub_tags.py:548
+#: seahub/base/templatetags/seahub_tags.py:549
 #, python-format
 msgid "%s TB"
 msgstr "%s TB"
 
-#: seahub/base/templatetags/seahub_tags.py:550
+#: seahub/base/templatetags/seahub_tags.py:551
 #, python-format
 msgid "%s PB"
 msgstr "%s PB"
@@ -1427,10 +1457,11 @@ msgstr "Email diperlukan."
 #: seahub/dingtalk/views.py:224 seahub/dingtalk/views.py:261
 #: seahub/dingtalk/views.py:304 seahub/dingtalk/views.py:351
 #: seahub/dingtalk/views.py:371 seahub/dingtalk/views.py:444
-#: seahub/dingtalk/views.py:491 seahub/oauth/views.py:100
-#: seahub/oauth/views.py:123 seahub/oauth/views.py:169
-#: seahub/oauth/views.py:181 seahub/oauth/views.py:187
-#: seahub/oauth/views.py:222 seahub/templates/remote_user/error.html:8
+#: seahub/dingtalk/views.py:491 seahub/oauth/views.py:119
+#: seahub/oauth/views.py:142 seahub/oauth/views.py:163
+#: seahub/oauth/views.py:195 seahub/oauth/views.py:207
+#: seahub/oauth/views.py:213 seahub/oauth/views.py:258
+#: seahub/oauth/views.py:353 seahub/templates/remote_user/error.html:8
 #: seahub/weixin/views.py:70 seahub/weixin/views.py:87
 #: seahub/weixin/views.py:108 seahub/weixin/views.py:194
 #: seahub/weixin/views.py:212 seahub/work_weixin/views.py:69
@@ -1472,7 +1503,7 @@ msgstr "Deskripsi terlalu panjang (maksimal 100 karakter)"
 msgid "Name %s is not valid"
 msgstr "Nama %s tidak valid"
 
-#: seahub/forms.py:97 seahub/share/views.py:200 seahub/views/ajax.py:305
+#: seahub/forms.py:97 seahub/share/views.py:156 seahub/views/ajax.py:305
 #: seahub/views/ajax.py:309 seahub/views/ajax.py:313 seahub/views/ajax.py:324
 #: seahub/views/ajax.py:444
 msgid "Argument missing"
@@ -1596,14 +1627,13 @@ msgstr "Terima kasih telah menggunakan situs kami!"
 msgid "The %(site_name)s team"
 msgstr "Tim %(site_name)s"
 
-#: seahub/group/views.py:110 seahub/share/views.py:137
-#: seahub/views/__init__.py:469 seahub/views/ajax.py:378
-#: seahub/views/ajax.py:424 seahub/views/file.py:1316
-#: seahub/views/file.py:1344 seahub/views/file.py:1630
-#: seahub/views/file.py:1670 seahub/views/file.py:2117
-#: seahub/views/file.py:2123 seahub/views/repo.py:115 seahub/views/repo.py:172
-#: seahub/views/repo.py:230 seahub/views/repo.py:258 seahub/views/repo.py:287
-#: seahub/views/repo.py:384
+#: seahub/group/views.py:110 seahub/views/__init__.py:471
+#: seahub/views/ajax.py:378 seahub/views/ajax.py:424 seahub/views/file.py:1321
+#: seahub/views/file.py:1349 seahub/views/file.py:1639
+#: seahub/views/file.py:1679 seahub/views/file.py:2120
+#: seahub/views/file.py:2138 seahub/views/file.py:2144
+#: seahub/views/repo.py:115 seahub/views/repo.py:172 seahub/views/repo.py:230
+#: seahub/views/repo.py:258 seahub/views/repo.py:287 seahub/views/repo.py:384
 msgid "Permission denied"
 msgstr "Izin ditolak"
 
@@ -1629,7 +1659,7 @@ msgstr "Pemilik"
 msgid "Member"
 msgstr "Anggota"
 
-#: seahub/institutions/views.py:222 seahub/views/sysadmin.py:448
+#: seahub/institutions/views.py:222 seahub/views/sysadmin.py:447
 msgid "Failed to delete: the user does not exist"
 msgstr "Gagal menghapus: pengguna tidak ada"
 
@@ -1637,7 +1667,7 @@ msgstr "Gagal menghapus: pengguna tidak ada"
 msgid "Failed to delete: the user is system administrator"
 msgstr "Gagal menghapus: pengguna adalah administrator sistem"
 
-#: seahub/institutions/views.py:230 seahub/views/sysadmin.py:438
+#: seahub/institutions/views.py:230 seahub/views/sysadmin.py:437
 #, python-format
 msgid "Successfully deleted %s"
 msgstr "Berhasil menghapus %s"
@@ -1704,6 +1734,36 @@ msgstr "Buat Akun"
 msgid "Set your password"
 msgstr "Atur kata sandi Anda"
 
+#: seahub/invitations/templates/invitations/token_view.html:18
+#: seahub/invitations/templates/invitations/token_view.html:25
+#: seahub/templates/registration/login.html:53
+#: seahub/templates/registration/password_change_form.html:16
+#: seahub/templates/registration/password_change_form.html:24
+#: seahub/templates/registration/password_change_form.html:32
+#: seahub/templates/registration/password_reset_confirm.html:17
+#: seahub/templates/registration/password_reset_confirm.html:25
+#: seahub/templates/registration/password_set_form.html:21
+#: seahub/templates/registration/password_set_form.html:29
+#: seahub/templates/sysadmin/sudo_mode.html:44
+#| msgid "New password"
+msgid "Show password"
+msgstr "Tampilkan kata sandi"
+
+#: seahub/invitations/templates/invitations/token_view.html:18
+#: seahub/invitations/templates/invitations/token_view.html:25
+#: seahub/templates/registration/login.html:53
+#: seahub/templates/registration/password_change_form.html:16
+#: seahub/templates/registration/password_change_form.html:24
+#: seahub/templates/registration/password_change_form.html:32
+#: seahub/templates/registration/password_reset_confirm.html:17
+#: seahub/templates/registration/password_reset_confirm.html:25
+#: seahub/templates/registration/password_set_form.html:21
+#: seahub/templates/registration/password_set_form.html:29
+#: seahub/templates/sysadmin/sudo_mode.html:44
+#| msgid "New password"
+msgid "Hide password"
+msgstr "Sembunyikan kata sandi"
+
 #: seahub/invitations/templates/invitations/token_view.html:22
 #: seahub/organizations/templates/organizations/org_register.html:53
 #: seahub/templates/registration/password_change_form.html:29
@@ -1719,23 +1779,23 @@ msgstr "Konfirmasi Kata Sandi"
 #: seahub/options/templates/options/set_user_options.html:14
 #: seahub/organizations/templates/organizations/org_register.html:65
 #: seahub/share/templates/share/share_link_email_audit.html:54
-#: seahub/templates/decrypt_repo_form.html:13
+#: seahub/templates/decrypt_repo_form.html:59
 #: seahub/templates/registration/password_change_form.html:38
 #: seahub/templates/registration/password_reset_confirm.html:31
-#: seahub/templates/registration/password_reset_form.html:63
+#: seahub/templates/registration/password_reset_form.html:64
 #: seahub/templates/registration/password_set_form.html:35
-#: seahub/templates/share_access_validation.html:29
+#: seahub/templates/share_access_validation.html:27
 msgid "Submit"
 msgstr "Kirim"
 
 #: seahub/invitations/templates/invitations/token_view.html:52
 #: seahub/organizations/templates/organizations/org_register.html:100
-#: seahub/templates/registration/login.html:208
+#: seahub/templates/registration/login.html:210
 #: seahub/templates/registration/password_change_form.html:65
 #: seahub/templates/registration/password_reset_confirm.html:61
 #: seahub/templates/registration/password_set_form.html:58
 #: seahub/templates/registration/registration_form.html:102
-#: seahub/templates/sysadmin/sudo_mode.html:85
+#: seahub/templates/sysadmin/sudo_mode.html:87
 msgid "Password cannot be blank"
 msgstr "Kata sandi tidak boleh kosong"
 
@@ -1843,7 +1903,7 @@ msgstr "Memulihkan folder"
 msgid "New file updates on %s"
 msgstr "Pembaruan file baru di %s"
 
-#: seahub/notifications/management/commands/send_notices.py:461
+#: seahub/notifications/management/commands/send_notices.py:475
 #, python-format
 msgid "New notice on %s"
 msgstr "Pemberitahuan baru di %s"
@@ -1853,31 +1913,31 @@ msgstr "Pemberitahuan baru di %s"
 msgid "You've got %(num)s new notices on %(site_name)s:\n"
 msgstr "Anda memiliki %(num)s pemberitahuan baru di %(site_name)s:\n"
 
-#: seahub/notifications/models.py:636
+#: seahub/notifications/models.py:646
 #, python-format
 msgid ""
 "A file named <a href='%(file_link)s'>%(file_name)s</a> is uploaded to <a "
 "href='%(link)s'>%(name)s</a>"
 msgstr "File bernama <a href='%(file_link)s'>%(file_name)s</a> telah diunggah ke <a href='%(link)s'>%(name)s</a>"
 
-#: seahub/notifications/models.py:643
+#: seahub/notifications/models.py:653
 #, python-format
 msgid "A file named <strong>%(file_name)s</strong> is uploaded"
 msgstr "File bernama <strong>%(file_name)s</strong> telah diunggah"
 
-#: seahub/notifications/models.py:678
+#: seahub/notifications/models.py:688
 #, python-format
 msgid ""
 "A folder named <a href='%(folder_link)s'>%(folder_name)s</a> is uploaded to "
 "<a href='%(link)s'>%(name)s</a>"
 msgstr "Folder bernama <a href='%(folder_link)s'>%(folder_name)s</a> telah diunggah ke <a href='%(link)s'>%(name)s</a>"
 
-#: seahub/notifications/models.py:685
+#: seahub/notifications/models.py:695
 #, python-format
 msgid "A folder named <strong>%(folder_name)s</strong> is uploaded"
 msgstr "Folder bernama <strong>%(folder_name)s</strong> telah diunggah"
 
-#: seahub/notifications/models.py:819
+#: seahub/notifications/models.py:829
 #, python-format
 msgid ""
 "User <a href='%(user_profile)s'>%(username)s</a> has asked to join group <a "
@@ -1885,91 +1945,99 @@ msgid ""
 "%(join_request_msg)s"
 msgstr "Pengguna <a href='%(user_profile)s'>%(username)s</a> telah meminta untuk bergabung dengan grup <a href='%(href)s'>%(group_name)s</a>, pesan verifikasi: %(join_request_msg)s"
 
-#: seahub/notifications/models.py:840
+#: seahub/notifications/models.py:850
 #, python-format
 #| msgid ""
 #| "a href='%(file_url)s'>%(file_name)s</a> has a new comment from user or)s"
 msgid "Library <a href='%(lib_url)s'>%(repo_name)s</a> has been archived."
 msgstr "Pustaka <a href='%(lib_url)s'>%(repo_name)s</a> telah diarsipkan."
 
-#: seahub/notifications/models.py:845
+#: seahub/notifications/models.py:855
 #, python-format
 #| msgid "r account %(username)s on %(site_name)s has been activated."
 msgid "Library %(repo_name)s has been archived."
 msgstr "Pustaka %(repo_name)s telah diarsipkan."
 
-#: seahub/notifications/models.py:862
+#: seahub/notifications/models.py:872
 #, python-format
 #| msgid ""
 #| "a href='%(file_url)s'>%(file_name)s</a> has a new comment from user or)s"
 msgid "Library <a href='%(lib_url)s'>%(repo_name)s</a> has been unarchived."
 msgstr "Pustaka <a href='%(lib_url)s'>%(repo_name)s</a> telah diaktifkan dari arsip."
 
-#: seahub/notifications/models.py:867
+#: seahub/notifications/models.py:877
 #, python-format
 #| msgid "r account %(username)s on %(site_name)s has been activated."
 msgid "Library %(repo_name)s has been unarchived."
 msgstr "Pustaka %(repo_name)s telah diaktifkan dari arsip."
 
-#: seahub/notifications/models.py:884
+#: seahub/notifications/models.py:894
 #, python-format
 msgid "Library <a href='%(lib_url)s'>%(repo_name)s</a> archive failed."
 msgstr "Pengarsipan pustaka <a href='%(lib_url)s'>%(repo_name)s</a> gagal."
 
-#: seahub/notifications/models.py:889
+#: seahub/notifications/models.py:899
 #, python-format
 #| msgid "Library name is required"
 msgid "Library %(repo_name)s archive failed."
 msgstr "Pengarsipan pustaka %(repo_name)s gagal."
 
-#: seahub/notifications/models.py:906
+#: seahub/notifications/models.py:916
 #, python-format
 msgid "Library <a href='%(lib_url)s'>%(repo_name)s</a> unarchive failed."
 msgstr "Gagal mengaktifkan pustaka <a href='%(lib_url)s'>%(repo_name)s</a> dari arsip."
 
-#: seahub/notifications/models.py:911
+#: seahub/notifications/models.py:921
 #, python-format
 #| msgid "Library name is required"
 msgid "Library %(repo_name)s unarchive failed."
 msgstr "Gagal mengaktifkan pustaka %(repo_name)s dari arsip."
 
-#: seahub/notifications/models.py:936
+#: seahub/notifications/models.py:946
 #, python-format
 msgid ""
 "User <a href='%(user_profile)s'>%(group_staff)s</a> has added you to group "
 "<a href='%(href)s'>%(group_name)s</a>"
 msgstr "Pengguna <a href='%(user_profile)s'>%(group_staff)s</a> telah menambahkan Anda ke grup <a href='%(href)s'>%(group_name)s</a>"
 
-#: seahub/notifications/models.py:962
+#: seahub/notifications/models.py:972
 #, python-format
 msgid ""
 "File <a href='%(file_url)s'>%(file_name)s</a> has a new comment from user "
 "%(author)s"
 msgstr "File <a href='%(file_url)s'>%(file_name)s</a> memiliki komentar baru dari pengguna %(author)s"
 
-#: seahub/notifications/models.py:979
+#: seahub/notifications/models.py:996
+#, python-format
+#| msgid ""
+#| "_user)s has sent you a request for <a href='%(file_url)s'>draft ft_id)s</a>"
+msgid ""
+"%(from_user)s mentioned you in <a href='%(file_url)s'>%(file_name)s</a>"
+msgstr ""
+
+#: seahub/notifications/models.py:1013
 #, python-format
 msgid ""
 "<a href='%(file_url)s'>Draft #%(draft_id)s</a> has a new comment from user "
 "%(author)s"
 msgstr "<a href='%(file_url)s'>Draf #%(draft_id)s</a> memiliki komentar baru dari pengguna %(author)s"
 
-#: seahub/notifications/models.py:996
+#: seahub/notifications/models.py:1030
 #, python-format
 msgid ""
 "%(from_user)s has sent you a request for <a href='%(file_url)s'>draft "
 "#%(draft_id)s</a>"
 msgstr "%(from_user)s telah mengirimi Anda permintaan untuk <a href='%(file_url)s'>draf #%(draft_id)s</a>"
 
-#: seahub/notifications/models.py:1019
-#: seahub/notifications/templates/notifications/notice_email.html:66
+#: seahub/notifications/models.py:1053
+#: seahub/notifications/templates/notifications/notice_email.html:69
 #, python-format
 msgid ""
 "Guest %(user)s accepted your <a "
 "href=\"%(url_base)s%(inv_url)s\">invitation</a> at %(time)s."
 msgstr "Tamu %(user)s menerima <a href=\"%(url_base)s%(inv_url)s\">undangan</a> Anda pada %(time)s."
 
-#: seahub/notifications/models.py:1043
+#: seahub/notifications/models.py:1077
 #, python-format
 #| msgid ""
 #| ")s has transfered a library named <a href=\"%(repo_url)s\">epo_name)s</a> "
@@ -1979,65 +2047,65 @@ msgid ""
 "href=\"%(repo_url)s\">%(repo_name)s</a> to you."
 msgstr "%(user)s telah mentransfer pustaka bernama <a href=\"%(repo_url)s\">%(repo_name)s</a> kepada Anda."
 
-#: seahub/notifications/models.py:1116
+#: seahub/notifications/models.py:1150
 #, python-brace-format
 msgid "{name} created {obj_type} {obj_link} in library {repo_link}."
 msgstr "{name} membuat {obj_type} {obj_link} di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1118
+#: seahub/notifications/models.py:1152
 #, python-brace-format
 msgid ""
 "{name} created {obj_type} {obj_link} and {obj_path_count_minus_one} other "
 "{obj_type}(s) in library {repo_link}."
 msgstr "{name} membuat {obj_type} {obj_link} dan {obj_path_count_minus_one} {obj_type} lainnya di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1123
+#: seahub/notifications/models.py:1157
 #, python-brace-format
 msgid "{name} deleted {obj_type} {obj_name} in library {repo_link}."
 msgstr "{name} menghapus {obj_type} {obj_name} di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1125
+#: seahub/notifications/models.py:1159
 #, python-brace-format
 msgid ""
 "{name} deleted {obj_type} {obj_name} and {obj_path_count_minus_one} other "
 "{obj_type}(s) in library {repo_link}."
 msgstr "{name} menghapus {obj_type} {obj_name} dan {obj_path_count_minus_one} {obj_type} lainnya di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1129
+#: seahub/notifications/models.py:1163
 #, python-brace-format
 msgid "{name} restored {obj_type} {obj_link} in library {repo_link}."
 msgstr "{name} memulihkan {obj_type} {obj_link} di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1133
+#: seahub/notifications/models.py:1167
 #, python-brace-format
 msgid ""
 "{name} renamed {obj_type} {old_obj_name} to {obj_link} in library "
 "{repo_link}."
 msgstr "{name} menamai ulang {obj_type} {old_obj_name} menjadi {obj_link} di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1138
+#: seahub/notifications/models.py:1172
 #, python-brace-format
 msgid "{name} moved {obj_type} {obj_link} in library {repo_link}."
 msgstr "{name} memindahkan {obj_type} {obj_link} di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1140
+#: seahub/notifications/models.py:1174
 #, python-brace-format
 msgid ""
 "{name} moved {obj_type} {obj_link} and {obj_path_count_minus_one} other "
 "{obj_type}(s) in library {repo_link}."
 msgstr "{name} memindahkan {obj_type} {obj_link} dan {obj_path_count_minus_one} {obj_type} lainnya di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1144
+#: seahub/notifications/models.py:1178
 #, python-brace-format
 msgid "{name} updated {obj_type} {obj_link} in library {repo_link}."
 msgstr "{name} memperbarui {obj_type} {obj_link} di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1147
+#: seahub/notifications/models.py:1181
 #, python-brace-format
 msgid "{name} {op_type} {obj_type} {obj_link} in library {repo_link}."
 msgstr "{name} {op_type} {obj_type} {obj_link} di pustaka {repo_link}."
 
-#: seahub/notifications/models.py:1158
+#: seahub/notifications/models.py:1192
 #, python-brace-format
 msgid "Face recognition is done for library {repo_name}."
 msgstr "Pengenalan wajah selesai untuk pustaka {repo_name}."
@@ -2119,7 +2187,17 @@ msgid ""
 "comment from user %(author)s"
 msgstr "File <a href=\"%(url_base)s%(file_url)s\">%(file_name)s</a> memiliki komentar baru dari pengguna %(author)s"
 
-#: seahub/notifications/templates/notifications/notice_email.html:69
+#: seahub/notifications/templates/notifications/notice_email.html:66
+#, python-format
+#| msgid ""
+#| ")s has shared a folder named <a f=\"%(url_base)s%(lib_url)s\">ib_name)s</a> "
+#| "to you."
+msgid ""
+"%(author)s mentioned you in <a "
+"href=\"%(url_base)s%(file_url)s\">%(file_name)s</a>"
+msgstr ""
+
+#: seahub/notifications/templates/notifications/notice_email.html:72
 #, python-format
 msgid ""
 "A large number of files in your library <a "
@@ -2127,39 +2205,51 @@ msgid ""
 "recently."
 msgstr "Sejumlah besar file di pustaka Anda <a href=\"%(url_base)s%(repo_url)s\">%(repo_name)s</a> telah dihapus baru-baru ini."
 
-#: seahub/notifications/templates/notifications/notice_email.html:84
+#: seahub/notifications/templates/notifications/notice_email.html:87
 msgid "Go check out at the following page:"
 msgstr "Silakan periksa di halaman berikut:"
 
 #: seahub/notifications/templates/notifications/notice_msg/folder_share_msg.html:1
 #, python-format
+#| msgid ""
+#| ")s has shared a folder named <a f=\"%(url_base)s%(lib_url)s\">ib_name)s</a> "
+#| "to you."
 msgid ""
 "%(user)s has shared a folder named <a "
-"href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> to you."
-msgstr "%(user)s telah membagikan folder bernama <a href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> kepada Anda."
+"href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> with you."
+msgstr ""
 
 #: seahub/notifications/templates/notifications/notice_msg/folder_share_to_group_msg.html:1
 #, python-format
+#| msgid ""
+#| ")s has shared a folder named <a f=\"%(url_base)s%(lib_url)s\">ib_name)s</a> "
+#| "to group <a f=\"%(url_base)s%(group_url)s\">roup_name)s</a>."
 msgid ""
 "%(user)s has shared a folder named <a "
-"href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> to group <a "
+"href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> with group <a "
 "href=\"%(url_base)s%(group_url)s\">%(group_name)s</a>."
-msgstr "%(user)s telah membagikan folder bernama <a href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> ke grup <a href=\"%(url_base)s%(group_url)s\">%(group_name)s</a>."
+msgstr ""
 
 #: seahub/notifications/templates/notifications/notice_msg/repo_share_msg.html:1
 #, python-format
+#| msgid ""
+#| ")s has shared a library named <a f=\"%(url_base)s%(lib_url)s\">ib_name)s</a>"
+#| " to you."
 msgid ""
 "%(user)s has shared a library named <a "
-"href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> to you."
-msgstr "%(user)s telah membagikan pustaka bernama <a href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> kepada Anda."
+"href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> with you."
+msgstr ""
 
 #: seahub/notifications/templates/notifications/notice_msg/repo_share_to_group_msg.html:1
 #, python-format
+#| msgid ""
+#| ")s has shared a library named <a f=\"%(url_base)s%(lib_url)s\">ib_name)s</a>"
+#| " to group <a f=\"%(url_base)s%(group_url)s\">roup_name)s</a>."
 msgid ""
 "%(user)s has shared a library named <a "
-"href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> to group <a "
+"href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> with group <a "
 "href=\"%(url_base)s%(group_url)s\">%(group_name)s</a>."
-msgstr "%(user)s telah membagikan pustaka bernama <a href=\"%(url_base)s%(lib_url)s\">%(lib_name)s</a> ke grup <a href=\"%(url_base)s%(group_url)s\">%(group_name)s</a>."
+msgstr ""
 
 #: seahub/notifications/templates/notifications/notify_virus.html:13
 #, python-format
@@ -2172,21 +2262,21 @@ msgstr "Virus terdeteksi di pustaka %(repo_name)s selama pemindaian rutin: %(fil
 msgid "Virus is detected on regular scanning:"
 msgstr "Virus terdeteksi pada pemindaian rutin:"
 
-#: seahub/notifications/utils.py:479
+#: seahub/notifications/utils.py:508
 #, python-format
 msgid "%(author)s added a new comment in document %(sdoc_name)s"
 msgstr "%(author)s menambahkan komentar baru di dokumen %(sdoc_name)s"
 
-#: seahub/notifications/utils.py:486 seahub/notifications/utils.py:506
+#: seahub/notifications/utils.py:515 seahub/notifications/utils.py:535
 msgid "Details"
 msgstr "Detail"
 
-#: seahub/notifications/utils.py:492
+#: seahub/notifications/utils.py:521
 #, python-format
 msgid "%(author)s added a new reply in document %(sdoc_name)s"
 msgstr "%(author)s menambahkan balasan baru di dokumen %(sdoc_name)s"
 
-#: seahub/notifications/utils.py:498
+#: seahub/notifications/utils.py:527
 #, python-format
 #| msgid "%(author)s added a new comment in document %(sdoc_name)s"
 msgid ""
@@ -2194,12 +2284,45 @@ msgid ""
 "document %(sdoc_name)s\n"
 msgstr "%(author)s telah menandai komentar \"%(resolve_comment)s\" sebagai terselesaikan di dokumen %(sdoc_name)s\n"
 
-#: seahub/oauth/views.py:225
+#: seahub/oauth/views.py:219
+#| msgid "Failed to bind SAML, please login first."
+msgid "Failed to connect OAuth, please login first."
+msgstr ""
+
+#: seahub/oauth/views.py:223
+msgid "The OAuth account has already been connected to another account."
+msgstr ""
+
+#: seahub/oauth/views.py:229
+msgid "The OAuth account has already been connected to another LDAP account."
+msgstr ""
+
+#: seahub/oauth/views.py:234
+#| msgid "Failed to send email, please contact administrator."
+msgid "Failed to connect OAuth, please contact administrator."
+msgstr ""
+
+#: seahub/oauth/views.py:261
 #: seahub/templates/remote_user/create_unknown_user_false.html:8
 #: seahub/work_weixin/views.py:111
 msgid ""
 "Error, new user registration is not allowed, please contact administrator."
 msgstr "Kesalahan, pendaftaran pengguna baru tidak diizinkan, silakan hubungi administrator."
+
+#: seahub/oauth/views.py:367
+#| msgid "Failed to unbind SAML, please set a password first."
+msgid "Failed to unbind OAuth, please set a password first."
+msgstr ""
+
+#: seahub/oauth/views.py:370
+#| msgid "Failed to bind SAML, please login first."
+msgid "Failed to unbind OAuth, the user is forced login by SSO."
+msgstr ""
+
+#: seahub/oauth/views.py:373
+#| msgid "Failed to unbind SAML, please set a contact email first."
+msgid "Failed to unbind OAuth, please set a contact email or login ID first."
+msgstr ""
 
 #: seahub/options/templates/options/set_user_options.html:7
 msgid "Please choose how to view encrypted libraries online:"
@@ -2227,18 +2350,18 @@ msgid ""
 "browsers. We advise you to use the latest version of Chrome or Firefox."
 msgstr "Tips: cara terakhir lebih aman, tetapi tidak didukung dengan baik oleh semua browser. Kami menyarankan Anda untuk menggunakan versi terbaru Chrome atau Firefox."
 
-#: seahub/organizations/api/admin/users.py:812
-#: seahub/organizations/api/admin/users.py:816
+#: seahub/organizations/api/admin/users.py:819
+#: seahub/organizations/api/admin/users.py:823
 msgid "The number of users exceeds the limit"
 msgstr "Jumlah pengguna melebihi batas"
 
-#: seahub/organizations/api/admin/users.py:834
+#: seahub/organizations/api/admin/users.py:841
 #, python-brace-format
 msgid "User {email} already exists."
 msgstr "Pengguna {email} sudah ada."
 
-#: seahub/organizations/forms.py:41 seahub/share/views.py:354
-#: seahub/share/views.py:367
+#: seahub/organizations/forms.py:41 seahub/share/views.py:310
+#: seahub/share/views.py:323
 msgid "Email address is not valid"
 msgstr "Alamat email tidak valid"
 
@@ -2314,12 +2437,12 @@ msgstr "Berikutnya"
 msgid "Per page: "
 msgstr "Per halaman: "
 
-#: seahub/organizations/views.py:363 seahub/organizations/views.py:392
+#: seahub/organizations/views.py:368 seahub/organizations/views.py:397
 #: seahub/thumbnail/views.py:112
 msgid "Invalid token."
 msgstr "Token tidak valid."
 
-#: seahub/organizations/views.py:395
+#: seahub/organizations/views.py:400
 #| msgid "Expiration"
 msgid "Expired token."
 msgstr "Token kedaluwarsa."
@@ -2355,28 +2478,28 @@ msgstr "Berhasil mengedit profil."
 msgid "Failed to edit profile"
 msgstr "Gagal mengedit profil"
 
-#: seahub/profile/views.py:259
+#: seahub/profile/views.py:274
 msgid "Has not accepted invitation yet"
 msgstr "Belum menerima undangan"
 
-#: seahub/profile/views.py:286
+#: seahub/profile/views.py:301
 msgid "Demo account can not be deleted."
 msgstr "Akun demo tidak dapat dihapus."
 
-#: seahub/profile/views.py:317
+#: seahub/profile/views.py:332
 msgid "Failed to set default library."
 msgstr "Gagal mengatur pustaka default."
 
-#: seahub/profile/views.py:321
+#: seahub/profile/views.py:336
 msgid "Can not set encrypted library as default library."
 msgstr "Tidak dapat mengatur pustaka terenkripsi sebagai pustaka default."
 
-#: seahub/profile/views.py:326
+#: seahub/profile/views.py:341
 #, python-format
 msgid "Successfully set \"%s\" as your default library."
 msgstr "Berhasil mengatur \"%s\" sebagai pustaka default Anda."
 
-#: seahub/repo_metadata/apis.py:164
+#: seahub/repo_metadata/apis.py:162
 #, python-format
 msgid ""
 "Metadata feature is not supported for libraries containing more than %s "
@@ -2384,14 +2507,14 @@ msgid ""
 msgstr "Fitur metadata tidak didukung untuk pustaka yang berisi lebih dari %s file"
 
 #: seahub/seadoc/views.py:32 seahub/seadoc/views.py:86
-#: seahub/seadoc/views.py:164 seahub/seadoc/views.py:210
-#: seahub/seadoc/views.py:247 seahub/views/__init__.py:460
-#: seahub/views/__init__.py:503 seahub/views/__init__.py:639
-#: seahub/views/__init__.py:805 seahub/views/ajax.py:373
+#: seahub/seadoc/views.py:164 seahub/seadoc/views.py:213
+#: seahub/seadoc/views.py:253 seahub/views/__init__.py:462
+#: seahub/views/__init__.py:505 seahub/views/__init__.py:641
+#: seahub/views/__init__.py:807 seahub/views/ajax.py:373
 msgid "Library does not exist"
 msgstr "Pustaka tidak ada"
 
-#: seahub/seadoc/views.py:158 seahub/seadoc/views.py:204
+#: seahub/seadoc/views.py:158 seahub/seadoc/views.py:207
 msgid "File path invalid."
 msgstr "Jalur file tidak valid."
 
@@ -2407,15 +2530,11 @@ msgstr "Tautan tidak ada."
 msgid "Link is expired."
 msgstr "Tautan telah kedaluwarsa."
 
-#: seahub/share/decorators.py:125
-msgid "The number of share link exceeds the limit."
-msgstr "Jumlah tautan berbagi melebihi batas."
-
-#: seahub/share/models.py:127
+#: seahub/share/models.py:138
 msgid "Password can't be empty"
 msgstr "Kata sandi tidak boleh kosong"
 
-#: seahub/share/models.py:134
+#: seahub/share/models.py:145
 msgid "Please enter a correct password."
 msgstr "Silakan masukkan kata sandi yang benar."
 
@@ -2467,77 +2586,69 @@ msgstr "Kirim ulang"
 msgid "A verification code has been sent to the email address."
 msgstr "Kode verifikasi telah dikirim ke alamat email tersebut."
 
-#: seahub/share/views.py:133
-msgid "Please choose a folder."
-msgstr "Silakan pilih folder."
-
-#: seahub/share/views.py:157
-msgid "Successfully saved."
-msgstr "Berhasil disimpan."
-
-#: seahub/share/views.py:187
+#: seahub/share/views.py:143
 msgid "Preview and download"
 msgstr "Pratinjau dan unduh"
 
-#: seahub/share/views.py:188
+#: seahub/share/views.py:144
 msgid "Preview only"
 msgstr "Hanya pratinjau"
 
-#: seahub/share/views.py:189
+#: seahub/share/views.py:145
 msgid "Download and upload"
 msgstr "Unduh dan unggah"
 
-#: seahub/share/views.py:190
+#: seahub/share/views.py:146
 msgid "Edit on cloud and download"
 msgstr "Edit di cloud dan unduh"
 
-#: seahub/share/views.py:191
+#: seahub/share/views.py:147
 msgid "Edit on cloud only"
 msgstr "Hanya edit di cloud"
 
-#: seahub/share/views.py:223
+#: seahub/share/views.py:179
 msgid "Share Link"
 msgstr "Tautan Berbagi"
 
-#: seahub/share/views.py:223 seahub/views/sysadmin.py:737
+#: seahub/share/views.py:179 seahub/views/sysadmin.py:736
 msgid "Creator"
 msgstr "Pembuat"
 
-#: seahub/share/views.py:224
+#: seahub/share/views.py:180
 msgid "Permission"
 msgstr "Izin"
 
-#: seahub/share/views.py:224
+#: seahub/share/views.py:180
 msgid "Expiration"
 msgstr "Kedaluwarsa"
 
-#: seahub/share/views.py:254 seahub/thumbnail/views.py:43
+#: seahub/share/views.py:210 seahub/thumbnail/views.py:43
 #: seahub/thumbnail/views.py:119 seahub/views/ajax.py:140
 #: seahub/views/ajax.py:415
 msgid "Library does not exist."
 msgstr "Pustaka tidak ada."
 
-#: seahub/share/views.py:258 seahub/views/ajax.py:383
+#: seahub/share/views.py:214 seahub/views/ajax.py:383
 msgid "Folder does not exist."
 msgstr "Folder tidak ada."
 
-#: seahub/share/views.py:306
+#: seahub/share/views.py:262
 msgid "Only the owner of the library has permission to share it."
 msgstr "Hanya pemilik pustaka yang memiliki izin untuk membagikannya."
 
-#: seahub/share/views.py:344
+#: seahub/share/views.py:300
 msgid "Please check the email(s) you entered"
 msgstr "Harap periksa email yang Anda masukkan"
 
-#: seahub/share/views.py:360
+#: seahub/share/views.py:316
 msgid "Share link is not found"
 msgstr "Tautan berbagi tidak ditemukan"
 
-#: seahub/share/views.py:375
+#: seahub/share/views.py:331
 msgid "Verification code"
 msgstr "Kode verifikasi"
 
-#: seahub/share/views.py:386
+#: seahub/share/views.py:342
 msgid "Failed to send a verification code, please try again later."
 msgstr "Gagal mengirim kode verifikasi, silakan coba lagi nanti."
 
@@ -2550,14 +2661,11 @@ msgstr "Maaf, halaman yang diminta tidak dapat ditemukan."
 msgid "File, Collaboration, Team, Organization"
 msgstr "File, Kolaborasi, Tim, Organisasi"
 
-#: seahub/templates/base.html:35
-#: seahub/templates/wiki/wiki_publish_ssr.html:53
+#: seahub/templates/base.html:30
+#: seahub/templates/wiki/_wiki_publish_ssr_search.html:39
+#: seahub/templates/wiki/wiki_publish_ssr.html:52
 msgid "Close"
 msgstr "Tutup"
-
-#: seahub/templates/base.html:52
-msgid "Language"
-msgstr "Bahasa"
 
 #: seahub/templates/choose_register.html:9
 msgid "Create a personal account"
@@ -2579,14 +2687,18 @@ msgstr "Konfirmasi Login Klien"
 msgid "Do you want to login to your client?"
 msgstr "Apakah Anda ingin masuk ke klien Anda?"
 
-#: seahub/templates/decrypt_repo_form.html:7
-msgid ""
-"This library is encrypted. Please input the password if you want to browse "
-"it online. And the password will be kept on the server for only 1 hour."
-msgstr "Pustaka ini terenkripsi. Silakan masukkan kata sandi jika Anda ingin menjelajahinya secara daring. Kata sandi akan disimpan di server hanya selama 1 jam."
+#: seahub/templates/decrypt_repo_form.html:54
+#| msgid "This library has not been decrypted."
+msgid "This library is password protected"
+msgstr "Pustaka ini dilindungi kata sandi"
 
-#: seahub/templates/decrypt_repo_form.html:26
-#: seahub/templates/share_access_validation.html:40
+#: seahub/templates/decrypt_repo_form.html:55
+#| msgid "es will be decrypted in the server before being sent to you."
+msgid "The password will be kept in the server for only 1 hour."
+msgstr "Kata sandi akan disimpan di server hanya selama 1 jam."
+
+#: seahub/templates/decrypt_repo_form.html:75
+#: seahub/templates/share_access_validation.html:38
 msgid "Please enter the password."
 msgstr "Silakan masukkan kata sandi."
 
@@ -2637,9 +2749,9 @@ msgstr "Pustaka yang Dibagikan"
 #: seahub/templates/onlyoffice_file_view_react.html:213
 #: seahub/templates/sdoc_file_view_react.html:68
 #: seahub/templates/sdoc_file_view_react.html:91
-#: seahub/templates/view_file_onlyoffice.html:99
-#: seahub/templates/view_file_onlyoffice.html:200
-#: seahub/templates/view_file_onlyoffice.html:223
+#: seahub/templates/view_file_onlyoffice.html:95
+#: seahub/templates/view_file_onlyoffice.html:196
+#: seahub/templates/view_file_onlyoffice.html:219
 msgid "Failed. Please check the network."
 msgstr "Gagal. Harap periksa jaringan."
 
@@ -2718,11 +2830,11 @@ msgstr "Masuk dengan"
 msgid "Forgot password?"
 msgstr "Lupa kata sandi?"
 
-#: seahub/templates/registration/login.html:196
+#: seahub/templates/registration/login.html:198
 msgid "Failed to refresh the CAPTCHA, please try again later."
 msgstr "Gagal menyegarkan CAPTCHA, silakan coba lagi nanti."
 
-#: seahub/templates/registration/login.html:204
+#: seahub/templates/registration/login.html:206
 #: seahub/templates/registration/multi_adfs_sso.html:104
 msgid "Email or username cannot be blank"
 msgstr "Email atau nama pengguna tidak boleh kosong"
@@ -2807,6 +2919,7 @@ msgid "We will send you an email to set new password"
 msgstr "Kami akan mengirimi Anda email untuk mengatur kata sandi baru"
 
 #: seahub/templates/registration/password_reset_form.html:57
+#: seahub/templates/registration/password_reset_form.html:58
 msgid "Your email used in login"
 msgstr "Email yang Anda gunakan untuk masuk"
 
@@ -2887,10 +3000,15 @@ msgstr "Silakan masukkan kata sandi jika Anda ingin menjelajahi file/folder yang
 
 #: seahub/templates/shared_link_email.html:12
 #, python-format
+#| msgid ""
+#| "ped_nickname)s shared a %(file_shared_type)s <span "
+#| "style=\"font-:bold;\">%(escaped_file_shared_name)s</span> to you on "
+#| "ite_name)s:"
 msgid ""
 "%(escaped_nickname)s shared a %(file_shared_type)s <span style=\"font-"
-"weight:bold;\">%(escaped_file_shared_name)s</span> to you on %(site_name)s:"
-msgstr "%(escaped_nickname)s membagikan %(file_shared_type)s <span style=\"font-weight:bold;\">%(escaped_file_shared_name)s</span> kepada Anda di %(site_name)s:"
+"weight:bold;\">%(escaped_file_shared_name)s</span> with you on "
+"%(site_name)s:"
+msgstr ""
 
 #: seahub/templates/shared_link_email.html:18
 #: seahub/templates/shared_upload_link_email.html:24
@@ -2917,8 +3035,9 @@ msgstr "Kata sandi:"
 #| "ite_name)s:"
 msgid ""
 "%(escaped_nickname)s shared a %(file_shared_type)s <span style=\"font-"
-"weight:bold;\">%(escaped_file_shared_name)s</span> to you on %(site_name)s."
-msgstr "%(escaped_nickname)s membagikan %(file_shared_type)s <span style=\"font-weight:bold;\">%(escaped_file_shared_name)s</span> kepada Anda di %(site_name)s."
+"weight:bold;\">%(escaped_file_shared_name)s</span> with you on "
+"%(site_name)s."
+msgstr ""
 
 #: seahub/templates/shared_link_password_email.html:16
 #: seahub/templates/shared_upload_link_password_email.html:19
@@ -2937,14 +3056,16 @@ msgstr "Demi alasan keamanan, tautan dan kata sandi dikirim dalam dua email terp
 #| "ite_name)s:"
 msgid ""
 "%(escaped_nickname)s shared an upload link for folder <span style=\"font-"
-"weight:bold;\">%(escaped_folder_name)s</span> to you on %(site_name)s."
-msgstr "%(escaped_nickname)s membagikan tautan unggahan untuk folder <span style=\"font-weight:bold;\">%(escaped_folder_name)s</span> kepada Anda di %(site_name)s."
+"weight:bold;\">%(escaped_folder_name)s</span> with you on %(site_name)s."
+msgstr ""
 
 #: seahub/templates/shared_upload_link_email.html:14
 #: seahub/templates/shared_upload_link_password_email.html:14
 #, python-format
-msgid "%(escaped_nickname)s shared an upload link to you on %(site_name)s."
-msgstr "%(escaped_nickname)s membagikan tautan unggahan kepada Anda di %(site_name)s."
+#| msgid ""
+#| "scaped_nickname)s shared an upload link to you on %(site_name)s."
+msgid "%(escaped_nickname)s shared an upload link with you on %(site_name)s."
+msgstr ""
 
 #: seahub/templates/shared_upload_link_email.html:20
 #: seahub/templates/shared_upload_link_email.html:28
@@ -3101,7 +3222,8 @@ msgstr "Tampilkan/sembunyikan bagian navigasi"
 #: seahub/templates/wiki/_wiki_publish_ssr_search.html:9
 #: seahub/templates/wiki/_wiki_publish_ssr_search.html:21
 #: seahub/templates/wiki/_wiki_publish_ssr_search.html:30
-#: seahub/templates/wiki/_wiki_publish_ssr_search.html:53
+#: seahub/templates/wiki/_wiki_publish_ssr_search.html:38
+#: seahub/templates/wiki/_wiki_publish_ssr_search.html:59
 #| msgid "Search Files"
 msgid "Search"
 msgstr "Cari"
@@ -3124,22 +3246,22 @@ msgstr "Halaman saat ini"
 msgid "Search failed"
 msgstr "Pencarian gagal"
 
-#: seahub/templates/wiki/_wiki_publish_ssr_search.html:61
-#: seahub/templates/wiki/_wiki_publish_ssr_search.html:110
+#: seahub/templates/wiki/_wiki_publish_ssr_search.html:67
+#: seahub/templates/wiki/_wiki_publish_ssr_search.html:116
 msgid "Clear search"
 msgstr "Bersihkan pencarian"
 
-#: seahub/templates/wiki/_wiki_publish_ssr_search.html:84
-msgid "Type characters to start search"
-msgstr "Ketik karakter untuk mulai mencari"
+#: seahub/templates/wiki/_wiki_publish_ssr_search.html:90
+msgid "Enter characters to start searching"
+msgstr "Masukkan karakter untuk mulai mencari"
 
-#: seahub/templates/wiki/_wiki_publish_ssr_search.html:94
+#: seahub/templates/wiki/_wiki_publish_ssr_search.html:100
 #| msgid "No result found"
 msgid "No result"
 msgstr "Tidak ada hasil"
 
-#: seahub/templates/wiki/_wiki_publish_ssr_search.html:99
-#: seahub/templates/wiki/_wiki_publish_ssr_search.html:104
+#: seahub/templates/wiki/_wiki_publish_ssr_search.html:105
+#: seahub/templates/wiki/_wiki_publish_ssr_search.html:110
 msgid "Wiki pages"
 msgstr "Halaman Wiki"
 
@@ -3147,45 +3269,54 @@ msgstr "Halaman Wiki"
 msgid "Last modified by"
 msgstr "Terakhir dimodifikasi oleh"
 
-#: seahub/templates/wiki/wiki_publish_ssr.html:46
+#: seahub/templates/wiki/wiki_deprecated.html:8
+msgid "Old Wiki is no longer supported"
+msgstr ""
+
+#: seahub/templates/wiki/wiki_deprecated.html:9
+msgid ""
+"This is an old version of Wiki. Content rendering is no longer supported."
+msgstr ""
+
+#: seahub/templates/wiki/wiki_publish_ssr.html:45
 #| msgid "Wiki not found."
 msgid "Wiki navigation"
 msgstr "Navigasi wiki"
 
-#: seahub/templates/wiki/wiki_publish_ssr.html:52
+#: seahub/templates/wiki/wiki_publish_ssr.html:51
 msgid "Close navigation"
 msgstr "Tutup navigasi"
 
-#: seahub/templates/wiki/wiki_publish_ssr.html:66
-#: seahub/templates/wiki/wiki_publish_ssr.html:72
+#: seahub/templates/wiki/wiki_publish_ssr.html:65
+#: seahub/templates/wiki/wiki_publish_ssr.html:71
 msgid "Pages"
 msgstr "Halaman"
 
-#: seahub/templates/wiki/wiki_publish_ssr.html:88
+#: seahub/templates/wiki/wiki_publish_ssr.html:87
 msgid "Resize navigation panel"
 msgstr "Ubah ukuran panel navigasi"
 
-#: seahub/templates/wiki/wiki_publish_ssr.html:98
+#: seahub/templates/wiki/wiki_publish_ssr.html:97
 #| msgid "Operation"
 msgid "Open navigation"
 msgstr "Buka navigasi"
 
-#: seahub/templates/wiki/wiki_publish_ssr.html:99
+#: seahub/templates/wiki/wiki_publish_ssr.html:98
 #| msgid "Expiration"
 msgid "Navigation"
 msgstr "Navigasi"
 
-#: seahub/templates/wiki/wiki_publish_ssr.html:131
+#: seahub/templates/wiki/wiki_publish_ssr.html:130
 msgid "Breadcrumb"
 msgstr "Remah roti"
 
-#: seahub/templates/wiki/wiki_publish_ssr.html:141
-#: seahub/templates/wiki/wiki_publish_ssr.html:708
+#: seahub/templates/wiki/wiki_publish_ssr.html:140
+#: seahub/templates/wiki/wiki_publish_ssr.html:801
 msgid "Cover"
 msgstr "Sampul"
 
 #: seahub/thumbnail/views.py:49 seahub/thumbnail/views.py:130
-#: seahub/views/__init__.py:501
+#: seahub/views/__init__.py:503
 msgid "Invalid arguments."
 msgstr "Argumen tidak valid."
 
@@ -3193,10 +3324,10 @@ msgstr "Argumen tidak valid."
 msgid "Failed to create thumbnail."
 msgstr "Gagal membuat thumbnail."
 
-#: seahub/two_factor/forms.py:39 seahub/two_factor/forms.py:63
-#: seahub/two_factor/forms.py:167 seahub/two_factor/forms.py:173
-#: seahub/two_factor/forms.py:297
-#: seahub/two_factor/templates/two_factor/core/setup.html:163
+#: seahub/two_factor/forms.py:40 seahub/two_factor/forms.py:68
+#: seahub/two_factor/forms.py:189 seahub/two_factor/forms.py:195
+#: seahub/two_factor/forms.py:319
+#: seahub/two_factor/templates/two_factor/core/setup.html:79
 msgid "Token"
 msgstr "Token"
 
@@ -3284,11 +3415,11 @@ msgid ""
 "mobile device."
 msgstr "Anda dapat memasukkan salah satu kode cadangan jika Anda kehilangan akses ke perangkat seluler Anda."
 
-#: seahub/two_factor/templates/two_factor/core/setup.html:95
+#: seahub/two_factor/templates/two_factor/core/setup.html:11
 msgid "Enable Two-Factor Authentication"
 msgstr "Aktifkan Otentikasi Dua Faktor"
 
-#: seahub/two_factor/templates/two_factor/core/setup.html:104
+#: seahub/two_factor/templates/two_factor/core/setup.html:20
 #| msgid ""
 #| "rt using a token generator, please use your\n"
 #| "  smartphone to scan the QR code below. For example, use Google\n"
@@ -3301,16 +3432,17 @@ msgid ""
 "    "
 msgstr "Untuk mulai menggunakan generator token, silakan gunakan\n    ponsel cerdas Anda untuk memindai kode QR di bawah ini. Misalnya, gunakan Google\n    Authenticator. Kemudian, masukkan token yang dihasilkan oleh aplikasi tersebut.\n    "
 
-#: seahub/two_factor/templates/two_factor/core/setup.html:109
+#: seahub/two_factor/templates/two_factor/core/setup.html:25
 msgid "Alternatively you may copy the Secret Key to your password manager"
 msgstr "Alternatifnya, Anda dapat menyalin Kunci Rahasia ke pengelola kata sandi Anda"
 
-#: seahub/two_factor/templates/two_factor/core/setup.html:230
-#: seahub/two_factor/templates/two_factor/core/setup.html:233
-#: seahub/two_factor/templates/two_factor/core/setup.html:234
-#: seahub/two_factor/templates/two_factor/core/setup.html:239
+#: seahub/two_factor/templates/two_factor/core/setup.html:26
 msgid "Copied"
 msgstr "Tersalin"
+
+#: seahub/two_factor/templates/two_factor/core/setup.html:26
+msgid "Copy Secret Key"
+msgstr ""
 
 #: seahub/two_factor/templates/two_factor/profile/disable.html:6
 msgid "Disable Two-Factor Authentication"
@@ -3329,40 +3461,46 @@ msgstr "Anda akan menonaktifkan otentikasi dua faktor. Ini membahayakan keamanan
 msgid "Disable"
 msgstr "Nonaktifkan"
 
+#: seahub/two_factor/views/core.py:131
+msgid ""
+"Two-factor authentication is already enabled for this account. Please use "
+"the existing authenticator to sign in."
+msgstr ""
+
 #: seahub/utils/__init__.py:163
 msgid "permission error"
 msgstr "kesalahan izin"
 
-#: seahub/views/__init__.py:320
+#: seahub/views/__init__.py:322
 msgid "Unable to view recycle page"
 msgstr "Tidak dapat melihat halaman tempat sampah"
 
-#: seahub/views/__init__.py:375
+#: seahub/views/__init__.py:377
 msgid "Unable to view library modification"
 msgstr "Tidak dapat melihat modifikasi pustaka"
 
-#: seahub/views/__init__.py:494
+#: seahub/views/__init__.py:496
 msgid "Please specify history ID"
 msgstr "Harap tentukan ID riwayat"
 
-#: seahub/views/__init__.py:498
+#: seahub/views/__init__.py:500
 msgid "Successfully restored the library."
 msgstr "Berhasil memulihkan pustaka."
 
-#: seahub/views/__init__.py:505
+#: seahub/views/__init__.py:507
 msgid "History you specified does not exist"
 msgstr "Riwayat yang Anda tentukan tidak ada"
 
-#: seahub/views/__init__.py:507
+#: seahub/views/__init__.py:509
 msgid "Unknown error"
 msgstr "Kesalahan tidak dikenal"
 
-#: seahub/views/__init__.py:812 seahub/views/repo.py:291
+#: seahub/views/__init__.py:814 seahub/views/repo.py:291
 #, python-format
 msgid "\"%s\" does not exist."
 msgstr "\"%s\" tidak ada."
 
-#: seahub/views/__init__.py:844
+#: seahub/views/__init__.py:846
 #, python-format
 msgid "Unable to download \"%s\""
 msgstr "Tidak dapat mengunduh \"%s\""
@@ -3383,10 +3521,10 @@ msgstr "ID repo salah"
 msgid "Bad upload link token."
 msgstr "Token tautan unggahan buruk."
 
-#: seahub/views/ajax.py:335 seahub/views/file.py:565 seahub/views/file.py:597
-#: seahub/views/file.py:1336 seahub/views/file.py:1664
-#: seahub/views/file.py:2267 seahub/views/file.py:2272
-#: seahub/views/file.py:2279
+#: seahub/views/ajax.py:335 seahub/views/file.py:575 seahub/views/file.py:607
+#: seahub/views/file.py:1341 seahub/views/file.py:1673
+#: seahub/views/file.py:2282 seahub/views/file.py:2287
+#: seahub/views/file.py:2294
 msgid "File does not exist"
 msgstr "File tidak ada"
 
@@ -3398,79 +3536,80 @@ msgstr "ID repo buruk dalam tautan unggahan."
 msgid "No conflict in the merge."
 msgstr "Tidak ada konflik dalam penggabungan."
 
-#: seahub/views/file.py:238
+#: seahub/views/file.py:241
 msgid "HTTPError: failed to open file online"
 msgstr "HTTPError: gagal membuka file secara daring"
 
-#: seahub/views/file.py:242
+#: seahub/views/file.py:245
 msgid "URLError: failed to open file online"
 msgstr "URLError: gagal membuka file secara daring"
 
-#: seahub/views/file.py:249
+#: seahub/views/file.py:252
 msgid "The encoding you chose is not proper."
 msgstr "Pengkodean yang Anda pilih tidak tepat."
 
-#: seahub/views/file.py:266 seahub/views/file.py:269
+#: seahub/views/file.py:269 seahub/views/file.py:272
 msgid "Unknown file encoding"
 msgstr "Pengkodean file tidak dikenal"
 
-#: seahub/views/file.py:397 seahub/views/file.py:415 seahub/views/file.py:840
+#: seahub/views/file.py:400 seahub/views/file.py:418 seahub/views/file.py:851
 msgid "The library is encrypted, can not open file online."
 msgstr "Pustaka terenkripsi, tidak dapat membuka file secara daring."
 
-#: seahub/views/file.py:399 seahub/views/file.py:844 seahub/views/file.py:970
-#: seahub/views/file.py:1015
+#: seahub/views/file.py:402 seahub/views/file.py:855 seahub/views/file.py:983
+#: seahub/views/file.py:1028
 #, python-format
 msgid "File size surpasses %s, can not be opened online."
 msgstr "Ukuran file melebihi %s, tidak dapat dibuka secara daring."
 
-#: seahub/views/file.py:552 seahub/views/file.py:574 seahub/views/file.py:579
-#: seahub/views/file.py:633 seahub/views/file.py:1187
-#: seahub/views/file.py:1213 seahub/views/file.py:1243
-#: seahub/views/file.py:1392 seahub/views/file.py:1706
-#: seahub/views/file.py:2231
+#: seahub/views/file.py:500 seahub/views/file.py:505 seahub/views/file.py:519
+#: seahub/views/file.py:562 seahub/views/file.py:584 seahub/views/file.py:589
+#: seahub/views/file.py:643 seahub/views/file.py:1192
+#: seahub/views/file.py:1218 seahub/views/file.py:1248
+#: seahub/views/file.py:1397 seahub/views/file.py:1715
+#: seahub/views/file.py:2246
 msgid "Unable to view file"
 msgstr "Tidak dapat melihat file"
 
-#: seahub/views/file.py:870 seahub/views/file.py:1135
-#: seahub/views/file.py:1503 seahub/views/file.py:1771
+#: seahub/views/file.py:883 seahub/views/file.py:1140
+#: seahub/views/file.py:1514 seahub/views/file.py:1784
 msgid "Error when prepare Office Online file preview page."
 msgstr "Kesalahan saat menyiapkan halaman pratinjau file Office Online."
 
-#: seahub/views/file.py:905 seahub/views/file.py:1151
-#: seahub/views/file.py:1524 seahub/views/file.py:1788
+#: seahub/views/file.py:918 seahub/views/file.py:1156
+#: seahub/views/file.py:1535 seahub/views/file.py:1801
 msgid "Error when prepare OnlyOffice file preview page."
 msgstr "Kesalahan saat menyiapkan halaman pratinjau file OnlyOffice."
 
-#: seahub/views/file.py:1279
+#: seahub/views/file.py:1284
 msgid "Unable to download file, invalid file path"
 msgstr "Tidak dapat mengunduh file, jalur file tidak valid"
 
-#: seahub/views/file.py:1288
+#: seahub/views/file.py:1293
 msgid "Unable to download file, wrong file path"
 msgstr "Tidak dapat mengunduh file, jalur file salah"
 
-#: seahub/views/file.py:1295
+#: seahub/views/file.py:1300
 msgid "Unable to download file."
 msgstr "Tidak dapat mengunduh file."
 
-#: seahub/views/file.py:1471 seahub/views/file.py:1553
-#: seahub/views/file.py:1749 seahub/views/file.py:1842
+#: seahub/views/file.py:1482 seahub/views/file.py:1563
+#: seahub/views/file.py:1762 seahub/views/file.py:1855
 #: seahub/views/repo.py:325
 #, python-format
 msgid "Share link for %s."
 msgstr "Tautan berbagi untuk %s."
 
-#: seahub/views/file.py:1991 seahub/views/file.py:1996
+#: seahub/views/file.py:2004 seahub/views/file.py:2009
 msgid "Unable to download file"
 msgstr "Tidak dapat mengunduh file"
 
-#: seahub/views/file.py:2253
+#: seahub/views/file.py:2268
 #| msgid "Wiki not found."
 msgid "revision not found"
 msgstr "revisi tidak ditemukan"
 
-#: seahub/views/file.py:2260
+#: seahub/views/file.py:2275
 msgid "The original file does not exist"
 msgstr "File asli tidak ada"
 
@@ -3498,64 +3637,64 @@ msgstr "Tautan tidak valid, silakan klik tombol login pada klien lagi"
 msgid "Login timeout, please click the login button on the client again"
 msgstr "Login habis waktu, silakan klik tombol login pada klien lagi"
 
-#: seahub/views/sysadmin.py:136 seahub/views/sysadmin.py:152
-#: seahub/views/sysadmin.py:181
+#: seahub/views/sysadmin.py:135 seahub/views/sysadmin.py:151
+#: seahub/views/sysadmin.py:180
 #, python-brace-format
 #| msgid "Library %s not found."
 msgid "Library {repo_id} not found."
 msgstr ""
 
-#: seahub/views/sysadmin.py:159
+#: seahub/views/sysadmin.py:158
 msgid "Commit id missing."
 msgstr ""
 
-#: seahub/views/sysadmin.py:177
+#: seahub/views/sysadmin.py:176
 msgid "Object id missing."
 msgstr ""
 
-#: seahub/views/sysadmin.py:253 seahub/views/sysadmin.py:257
+#: seahub/views/sysadmin.py:252 seahub/views/sysadmin.py:256
 msgid "Login ID"
 msgstr "ID Login"
 
-#: seahub/views/sysadmin.py:387 seahub/views/sysadmin.py:413
+#: seahub/views/sysadmin.py:386 seahub/views/sysadmin.py:412
 msgid "Failed to set quota: internal server error"
 msgstr "Gagal mengatur kuota: kesalahan server internal"
 
-#: seahub/views/sysadmin.py:434
+#: seahub/views/sysadmin.py:433
 msgid "Failed to delete: the user is an organization creator"
 msgstr "Gagal menghapus: pengguna adalah pembuat organisasi"
 
-#: seahub/views/sysadmin.py:479
+#: seahub/views/sysadmin.py:478
 #, python-format
 msgid "Successfully revoke the admin permission of %s"
 msgstr "Berhasil mencabut izin admin %s"
 
-#: seahub/views/sysadmin.py:481
+#: seahub/views/sysadmin.py:480
 msgid "Failed to revoke admin: the user does not exist"
 msgstr "Gagal mencabut admin: pengguna tidak ada"
 
-#: seahub/views/sysadmin.py:600
+#: seahub/views/sysadmin.py:599
 #, python-format
 msgid ""
 "Successfully reset password to %(passwd)s, an email has been sent to "
 "%(user)s."
 msgstr "Berhasil mengatur ulang kata sandi ke %(passwd)s, email telah dikirim ke %(user)s."
 
-#: seahub/views/sysadmin.py:615
+#: seahub/views/sysadmin.py:614
 msgid "Failed to reset password: user does not exist"
 msgstr "Gagal mengatur ulang kata sandi: pengguna tidak ada"
 
-#: seahub/views/sysadmin.py:666
+#: seahub/views/sysadmin.py:665
 #, python-format
 msgid "Fail to add user %s."
 msgstr "Gagal menambahkan pengguna %s."
 
-#: seahub/views/sysadmin.py:691 seahub/views/sysadmin.py:704
+#: seahub/views/sysadmin.py:690 seahub/views/sysadmin.py:703
 #, python-format
 msgid "Successfully added user %s. An email notification has been sent."
 msgstr "Berhasil menambahkan pengguna %s. Notifikasi email telah dikirim."
 
-#: seahub/views/sysadmin.py:694 seahub/views/sysadmin.py:707
+#: seahub/views/sysadmin.py:693 seahub/views/sysadmin.py:706
 #, python-format
 #| msgid ""
 #| "sfully added user %s. An error accurs when sending email ification, ase "
@@ -3565,53 +3704,71 @@ msgid ""
 " please check your email configuration."
 msgstr "Berhasil menambahkan pengguna %s. Terjadi kesalahan saat mengirim notifikasi email, harap periksa konfigurasi email Anda."
 
-#: seahub/views/sysadmin.py:696 seahub/views/sysadmin.py:709
+#: seahub/views/sysadmin.py:695 seahub/views/sysadmin.py:708
 #, python-format
 msgid "Successfully added user %s."
 msgstr "Berhasil menambahkan pengguna %s."
 
-#: seahub/views/sysadmin.py:711
+#: seahub/views/sysadmin.py:710
 #, python-format
 msgid ""
 "Successfully added user %s. But email notification can not be sent, because "
 "Email service is not properly configured."
 msgstr "Berhasil menambahkan pengguna %s. Namun notifikasi email tidak dapat dikirim karena layanan Email tidak dikonfigurasi dengan benar."
 
-#: seahub/views/sysadmin.py:766
+#: seahub/views/sysadmin.py:765
 msgid "Input should be a number"
 msgstr "Masukan harus berupa angka"
 
-#: seahub/views/sysadmin.py:772
+#: seahub/views/sysadmin.py:771
 msgid "Success"
 msgstr "Berhasil"
 
-#: seahub/views/sysadmin.py:776
+#: seahub/views/sysadmin.py:775
 msgid "Input number should be greater than 0"
 msgstr "Angka masukan harus lebih besar dari 0"
 
-#: seahub/views/sysadmin.py:817
+#: seahub/views/sysadmin.py:816
 msgid "Successfully deleted."
 msgstr "Berhasil dihapus."
 
-#: seahub/views/sysadmin.py:847
+#: seahub/views/sysadmin.py:846
 #, python-format
 msgid "Successfully set %s as admin."
 msgstr "Berhasil mengatur %s sebagai admin."
 
-#: seahub/views/sysadmin.py:849
+#: seahub/views/sysadmin.py:848
 #, python-format
 msgid "Failed to set %s as admin: user does not exist."
 msgstr "Gagal mengatur %s sebagai admin: pengguna tidak ada."
 
-#: seahub/views/sysadmin.py:868 seahub/views/sysadmin.py:869
-#: seahub/views/sysadmin.py:870 seahub/views/sysadmin.py:883
-#: seahub/views/sysadmin.py:884
+#: seahub/views/sysadmin.py:867 seahub/views/sysadmin.py:868
+#: seahub/views/sysadmin.py:869 seahub/views/sysadmin.py:882
+#: seahub/views/sysadmin.py:883
 msgid "Optional"
 msgstr "Opsional"
 
-#: seahub/wiki/views.py:159
+#: seahub/views/sysadmin.py:974
+#| msgid "Invalid date."
+msgid "Invalid license data."
+msgstr ""
+
+#: seahub/wiki/views.py:22
 msgid "Unable to view Wiki"
 msgstr "Tidak dapat melihat Wiki"
+
+#~ msgid "Please choose a folder."
+#~ msgstr "Please choose a folder."
+
+#~ msgid "Successfully saved."
+#~ msgstr "Successfully saved."
+
+#~ msgid ""
+#~ "This library is encrypted. Please input the password if you want to browse "
+#~ "it online. And the password will be kept on the server for only 1 hour."
+#~ msgstr ""
+#~ "This library is encrypted. Please input the password if you want to browse "
+#~ "it online. And the password will be kept on the server for only 1 hour."
 
 #~ msgid "Can not reset password, please contact LDAP admin."
 #~ msgstr "Can not reset password, please contact LDAP admin."
@@ -3675,9 +3832,6 @@ msgstr "Tidak dapat melihat Wiki"
 
 #~ msgid "Invalid argument."
 #~ msgstr "Invalid argument."
-
-#~ msgid "Invalid date."
-#~ msgstr "Invalid date."
 
 #~ msgid "Invalid file size."
 #~ msgstr "Invalid file size."

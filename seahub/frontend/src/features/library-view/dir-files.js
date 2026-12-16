@@ -5,10 +5,10 @@ import imageAPI from '@/api/image-api';
 import { seafileAPI } from '@/api/seafile-api';
 import ImageDialog from '@/components/dialog/image-dialog';
 import CustomDropdown from '@/components/dropdown';
-import { EVENT_BUS_TYPE } from '@/components/event-bus';
 import ModalPortal from '@/components/modal-portal';
 import toaster from '@/components/toast';
 import TreeView from '@/components/tree-view/tree-view';
+import { EVENT_BUS_TYPE } from '@/constants/event-bus-type';
 import { fileServerRoot, gettext, siteRoot, thumbnailSizeForOriginal, thumbnailDefaultSize, SF_DIRECTORY_TREE_SORT_BY_KEY, SF_DIRECTORY_TREE_SORT_ORDER_KEY } from '@/utils/constants';
 import TextTranslation from '@/utils/text-translation';
 import { updateImageThumbnail, Utils } from '@/utils/utils';
@@ -58,6 +58,7 @@ class DirFiles extends React.Component {
     this.isNodeMenuShow = true;
     this.imageItemsSnapshot = [];
     this.imageIndexSnapshot = 0;
+    this.createRequestId = 0;
   }
 
   componentDidMount() {
@@ -65,6 +66,17 @@ class DirFiles extends React.Component {
     const sortOrder = Cookies.get(SF_DIRECTORY_TREE_SORT_ORDER_KEY) || 'asc';
     const sortKey = SORT_KEY_MAP[`${sortBy}-${sortOrder}`];
     this.setState({ sortKey });
+
+    const invalidate = () => { this.createRequestId += 1; };
+    this.unsubscribers = [
+      this.props.eventBus?.subscribe(EVENT_BUS_TYPE.CREATE_FOLDER, invalidate),
+      this.props.eventBus?.subscribe(EVENT_BUS_TYPE.CREATE_FILE, invalidate),
+    ];
+  }
+
+  componentWillUnmount() {
+    this.createRequestId += 1;
+    this.unsubscribers?.forEach(fn => fn && fn());
   }
 
   componentDidUpdate(prevProps) {
@@ -116,22 +128,42 @@ class DirFiles extends React.Component {
     this.onMenuItemClick(operation);
   };
 
+  dispatchCreateOperation = (eventType, node) => {
+    const { eventBus, repoID, treeData } = this.props;
+    const validNode = node || treeData.root;
+    if (!validNode) {
+      return;
+    }
+    const requestId = ++this.createRequestId;
+    if (validNode.isLoaded) {
+      const children = validNode.children.map(item => item.object);
+      eventBus.dispatch(eventType, validNode.path, children);
+      return;
+    }
+    seafileAPI.listDir(repoID, validNode.path).then((res) => {
+      if (requestId !== this.createRequestId) {
+        return;
+      }
+      const children = res.data?.dirent_list || [];
+      eventBus.dispatch(eventType, validNode.path, children);
+    }).catch((error) => {
+      if (requestId !== this.createRequestId) {
+        return;
+      }
+      this.handleError(error);
+    });
+  };
+
   onMenuItemClick = (operation, node) => {
-    const { eventBus, treeData, onRenameNode } = this.props;
+    const { eventBus, onRenameNode } = this.props;
     this.setState({ opNode: node });
     switch (operation) {
       case 'New Folder': {
-        const validNode = node || treeData.root;
-        const parentNode = validNode.parentNode ? validNode.parentNode : validNode;
-        const children = parentNode.children.map(item => item.object);
-        eventBus.dispatch(EVENT_BUS_TYPE.CREATE_FOLDER, validNode.path, children);
+        this.dispatchCreateOperation(EVENT_BUS_TYPE.CREATE_FOLDER, node);
         break;
       }
       case 'New File': {
-        const validNode = node || treeData.root;
-        const parentNode = validNode.parentNode ? validNode.parentNode : validNode;
-        const children = parentNode.children.map(item => item.object);
-        eventBus.dispatch(EVENT_BUS_TYPE.CREATE_FILE, validNode.path, children);
+        this.dispatchCreateOperation(EVENT_BUS_TYPE.CREATE_FILE, node);
         break;
       }
       case 'Rename': {
@@ -350,6 +382,10 @@ class DirFiles extends React.Component {
   render() {
     const { repoID, currentRepoInfo, userPerm } = this.props;
     const { isCustomPermission, customPermission } = Utils.getUserPermission(userPerm);
+    const currentImagePermission = this.state.imageNodeItems[this.state.imageIndex]?.node?.object?.permission || '';
+    const { isCustomPermission: isImageCustomPermission, customPermission: imageCustomPermission } = Utils.getUserPermission(currentImagePermission);
+    const canDeleteImage = ['rw', 'cloud-edit'].indexOf(currentImagePermission) !== -1 ||
+      (isImageCustomPermission && imageCustomPermission.permission.delete);
     let canModifyFile = false;
     if (['rw', 'cloud-edit'].indexOf(userPerm) != -1) {
       canModifyFile = true;
@@ -396,7 +432,7 @@ class DirFiles extends React.Component {
               closeImagePopup={this.closeNodeImagePopup}
               moveToPrevImage={this.moveToPrevImage}
               moveToNextImage={this.moveToNextImage}
-              onDeleteImage={this.deleteImage}
+              onDeleteImage={canDeleteImage ? this.deleteImage : null}
               onRotateImage={this.rotateImage}
               enableRotate={canModifyFile}
               isCustomPermission={isCustomPermission}

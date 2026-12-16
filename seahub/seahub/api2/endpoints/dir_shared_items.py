@@ -12,11 +12,10 @@ from rest_framework.views import APIView
 from django.utils.translation import gettext as _
 
 import seaserv
-from seaserv import seafile_api, ccnet_api
+from seaserv import seafile_api, ccnet_api, check_permission
 from constance import config
 
 from seahub.api2.authentication import TokenAuthentication
-from seahub.api2.permissions import IsRepoAccessible
 from seahub.api2.throttling import UserRateThrottle
 from seahub.api2.utils import api_error
 from seahub.api2.endpoints.utils import is_org_user
@@ -50,7 +49,7 @@ class DirSharedItemsEndpoint(APIView):
     library/folder to users/groups.
     """
     authentication_classes = (TokenAuthentication, SessionAuthentication)
-    permission_classes = (IsAuthenticated, IsRepoAccessible)
+    permission_classes = (IsAuthenticated,)
     throttle_classes = (UserRateThrottle,)
 
     def list_user_shared_items(self, request, repo_id, path):
@@ -200,11 +199,14 @@ class DirSharedItemsEndpoint(APIView):
         return has_shared
 
     def get(self, request, repo_id, format=None):
-        """List shared items(shared to users/groups) for a folder/library.
+        """List shared items(shared with users/groups) for a folder/library.
         """
         repo = seafile_api.get_repo(repo_id)
         if not repo:
             return api_error(status.HTTP_404_NOT_FOUND, 'Library %s not found.' % repo_id)
+
+        if not check_permission(repo_id, request.user.username):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
 
         shared_to_user, shared_to_group = self.handle_shared_to_args(request)
 
@@ -225,13 +227,19 @@ class DirSharedItemsEndpoint(APIView):
     def post(self, request, repo_id, format=None):
         """Update shared item permission.
         """
-        if not request.user.permissions.can_share_repo():
-            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
-
         username = request.user.username
         repo = seafile_api.get_repo(repo_id)
         if not repo:
             return api_error(status.HTTP_404_NOT_FOUND, 'Library %s not found.' % repo_id)
+
+        if not check_permission(repo_id, username):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        if not request.user.permissions.can_share_repo():
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        if repo.is_virtual:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Virtual libraries cannot be shared.')
 
         path = request.GET.get('p', '/')
         if seafile_api.get_dir_id_by_path(repo.id, path) is None:
@@ -314,13 +322,19 @@ class DirSharedItemsEndpoint(APIView):
 
     def put(self, request, repo_id, format=None):
 
-        if not request.user.permissions.can_share_repo():
-            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
-
         username = request.user.username
         repo = seafile_api.get_repo(repo_id)
         if not repo:
             return api_error(status.HTTP_404_NOT_FOUND, 'Library %s not found.' % repo_id)
+
+        if not check_permission(repo_id, username):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        if not request.user.permissions.can_share_repo():
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        if repo.is_virtual:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Virtual libraries cannot be shared.')
 
         path = request.GET.get('p', '/')
         if seafile_api.get_dir_id_by_path(repo.id, path) is None:
@@ -369,7 +383,7 @@ class DirSharedItemsEndpoint(APIView):
                 if self.has_shared_to_user(request, repo_id, path, to_user):
                     result['failed'].append({
                         'email': to_user,
-                        'error_msg': _('This item has been shared to %s.') % email2nickname(to_user)
+                        'error_msg': _('This item has been shared with %s.') % email2nickname(to_user)
                         })
                     continue
 
@@ -393,7 +407,7 @@ class DirSharedItemsEndpoint(APIView):
                         repo_owner = seafile_api.get_org_repo_owner(repo_id)
                         # can't share to owner
                         if to_user == repo_owner:
-                            error_msg = _('Library can not be shared to owner')
+                            error_msg = _('Library can not be shared with owner')
                             return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
 
                         share_dir_to_user(repo, path, repo_owner, username, to_user, permission, org_id)
@@ -409,7 +423,7 @@ class DirSharedItemsEndpoint(APIView):
                         repo_owner = seafile_api.get_repo_owner(repo_id)
                         # can't share to owner
                         if to_user == repo_owner:
-                            error_msg = _('Library can not be shared to owner')
+                            error_msg = _('Library can not be shared with owner')
                             return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
 
                         share_dir_to_user(repo, path, repo_owner, username, to_user, permission, None)
@@ -482,7 +496,7 @@ class DirSharedItemsEndpoint(APIView):
                 if self.has_shared_to_group(request, repo_id, path, gid):
                     result['failed'].append({
                         'group_name': group.group_name,
-                        'error_msg': _('This item has been shared to %s.') % group.group_name
+                        'error_msg': _('This item has been shared with %s.') % group.group_name
                         })
                     continue
 
@@ -547,13 +561,16 @@ class DirSharedItemsEndpoint(APIView):
 
     def delete(self, request, repo_id, format=None):
 
-        if not request.user.permissions.can_share_repo():
-            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
-
         username = request.user.username
         repo = seafile_api.get_repo(repo_id)
         if not repo:
             return api_error(status.HTTP_404_NOT_FOUND, 'Library %s not found.' % repo_id)
+
+        if not check_permission(repo_id, username):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        if not request.user.permissions.can_share_repo():
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
 
         path = request.GET.get('p', '/')
         if seafile_api.get_dir_id_by_path(repo.id, path) is None:

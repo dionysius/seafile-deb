@@ -1,18 +1,15 @@
 import React, { Component, Fragment } from 'react';
 import { Link } from '@gatsbyjs/reach-router';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
 import PropTypes from 'prop-types';
 import { systemAdminAPI } from '@/api/system-admin-api';
 import EmptyTip from '@/components/empty-tip';
 import Loading from '@/components/loading';
 import Paginator from '@/components/paginator';
 import { gettext, siteRoot } from '@/utils/constants';
+import dayjs from '@/utils/dayjs';
 import { Utils } from '@/utils/utils';
 import UserLink from '../user-link';
 import { LogUserSelector } from './log-selector';
-
-dayjs.extend(relativeTime);
 
 class Content extends Component {
 
@@ -310,7 +307,7 @@ class GroupMemberAuditLogs extends Component {
       <div className="main-panel-center flex-row">
         <div className="cur-view-container">
           <div className="cur-view-content">
-            <div className="d-flex align-items-center mb-2">
+            <div className="d-flex align-items-center mb-2 gap-4">
               <LogUserSelector
                 componentName={gettext('Member')}
                 items={availableUsers}
