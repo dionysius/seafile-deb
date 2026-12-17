@@ -47,8 +47,8 @@ Build-Depends: autoconf,
                zlib1g-dev,
 Maintainer: dionysius <dragon.dionysius@gmail.com>
 Standards-Version: 4.7.2
-Vcs-Git: https://github.com/dionysius/seafile-deb.git
-Vcs-Browser: https://github.com/dionysius/seafile-deb
+Vcs-Git: https://github.com/dionysius/seafile-deb.git -b 13.x
+Vcs-Browser: https://github.com/dionysius/seafile-deb/tree/13.x
 Homepage: https://www.seafile.com
 Rules-Requires-Root: no
 

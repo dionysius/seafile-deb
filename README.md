@@ -58,6 +58,7 @@ Installed `git-buildpackage` from your apt, clone with it and switch to the fold
 ```bash
 gbp clone https://github.com/dionysius/seafile-deb.git
 cd seafile-deb
+git switch 13.x
 ```
 
 Installed build dependencies as defined in [debian/control `Build-Depends`](debian/control) (will notify you in the build process otherwise). [`mk-build-deps`](https://manpages.debian.org/testing/devscripts/mk-build-deps.1.en.html) can help you automate the installation, for example:
