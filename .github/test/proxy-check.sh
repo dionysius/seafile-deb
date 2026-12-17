@@ -72,8 +72,10 @@ done
 [ "$n" -gt 0 ] && [ "$bad" = 0 ] && ok "$n assets load" || fail "assets load" "$bad of $n failing"
 
 info "Upload and download through /seafhttp"
+# a new library per run, 14.0 refuses a name that already exists
+L=proxytest-$(date +%s)
 T=$(curl -sSk -d "username=proxytest@example.com&password=proxytest-password-123" "$B/api2/auth-token/" | sed -E 's/.*"token": ?"([^"]+)".*/\1/')
-RID=$(curl -sSk -H "Authorization: Token $T" -d "name=proxytest" "$B/api2/repos/" | grep -oE '"repo_id": ?"[0-9a-f-]{36}"' | grep -oE '[0-9a-f-]{36}')
+RID=$(curl -sSk -H "Authorization: Token $T" -d "name=$L" "$B/api2/repos/" | grep -oE '"repo_id": ?"[0-9a-f-]{36}"' | grep -oE '[0-9a-f-]{36}')
 UL=$(curl -sSk -H "Authorization: Token $T" "$B/api2/repos/$RID/upload-link/" | tr -d '"')
 head -c 65536 /dev/urandom > /tmp/proxytest.bin
 code=$(http -H "Authorization: Token $T" -F file=@/tmp/proxytest.bin -F parent_dir=/ "$UL")
@@ -100,8 +102,8 @@ D=(-u proxytest@example.com:proxytest-password-123)
 code=$(http -X PROPFIND -H "Depth: 0" "$B/seafdav/")
 [ "$code" = 401 ] && ok "webdav requires authentication" || fail "webdav requires authentication" "HTTP $code"
 code=$(curl -sSk -o /tmp/propfind.xml -w '%{http_code}' "${D[@]}" -X PROPFIND -H "Depth: 1" "$B/seafdav/")
-# equally named libraries (a rerun creates another proxytest) are told apart by an id suffix
-L=proxytest; grep -q "/seafdav/proxytest-${RID:0:6}/" /tmp/propfind.xml && L=proxytest-${RID:0:6}
+# 14.0 appends an id suffix to the library names
+grep -q "/seafdav/$L-${RID:0:6}/" /tmp/propfind.xml && L=$L-${RID:0:6}
 [ "$code" = 207 ] && grep -q "/seafdav/$L/" /tmp/propfind.xml && ok "webdav lists the libraries" || fail "webdav lists the libraries" "HTTP $code"
 code=$(http "${D[@]}" -T /tmp/proxytest.bin "$B/seafdav/$L/dav.bin")
 curl -sSk "${D[@]}" -o /tmp/dav.out "$B/seafdav/$L/dav.bin"

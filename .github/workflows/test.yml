@@ -122,3 +122,11 @@ jobs:
         with:
           instance: seafile-test
           run: bash .github/test/proxy-check.sh --out "$GITHUB_STEP_SUMMARY"
+
+      - name: Next major check
+        # Upgrade to the newest release of the next major version in the apt repository.
+        # See .github/test/next-major-check.sh.
+        uses: dionysius/incus-zabbly-actions/exec@v1
+        with:
+          instance: seafile-test
+          run: bash .github/test/next-major-check.sh --out "$GITHUB_STEP_SUMMARY"
