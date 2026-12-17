@@ -2265,6 +2265,11 @@ put_send_block_cb (evhtp_request_t *req, void *arg)
         goto out;
     }
 
+    if (seaf_block_manager_block_exists (seaf->block_mgr, store_id, 1, block_id)) {
+        evhtp_send_reply (req, EVHTP_RES_OK);
+        goto out;
+    }
+
     blk_con = g_new0 (char, blk_len);
     if (!blk_con) {
         evhtp_send_reply (req, EVHTP_RES_SERVERR);
@@ -2506,6 +2511,12 @@ post_recv_fs_cb (evhtp_request_t *req, void *arg)
             break;
         }
         evbuffer_remove (req->buffer_in, obj_con, con_len);
+
+        if (seaf_fs_manager_object_exists (seaf->fs_mgr, store_id, 1, obj_id)) {
+            fs_con_len -= (con_len + sizeof(FsHdr));
+            g_free (obj_con);
+            continue;
+        }
 
         if (seaf_obj_store_write_obj (seaf->fs_mgr->obj_store,
                                       store_id, 1, obj_id, obj_con,

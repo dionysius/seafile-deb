@@ -516,6 +516,57 @@ def test_api(repo):
     del_repo_files(repo.id)
     del_local_files()
 
+@pytest.mark.parametrize('operation,is_ajax', [('upload', True), ('upload', False), ('update', False)])
+def test_resumable_file_mtime_changed(repo, operation, is_ajax):
+    name = 'resumable-mtime.txt'
+    path = '/' + name
+    old_chunk = b'old content'
+    new_chunk = b'new content'
+    tail = b' remaining content'
+    initial_mtime = '2023-09-27T18:18:25+08:00'
+    mtime = '2023-09-27T18:18:26+08:00'
+    timestamp = 1695809906
+    size = len(new_chunk) + len(tail)
+
+    if operation == 'update':
+        assert api.post_empty_file(repo.id, '/', name, USER) == 0
+
+    token = api.get_fileserver_access_token(
+        repo.id, '{"parent_dir":"/"}', operation, USER, False)
+    endpoint = operation + ('-aj' if is_ajax else '-api')
+    url = 'http://127.0.0.1:8082/' + endpoint + '/' + token
+
+    def upload_chunk(content, offset, file_mtime):
+        fields = {'parent_dir': '/'} if operation == 'upload' else {'target_file': path}
+        if file_mtime is not None:
+            fields['file_mtime'] = file_mtime
+        fields['file'] = (name, content, 'application/octet-stream')
+        encoder = MultipartEncoder(fields=fields)
+        return requests.post(url, data=encoder, params={'ret-json': '1'}, headers={
+            'Content-Type': encoder.content_type,
+            'Content-Disposition': 'attachment; filename="{}"'.format(name),
+            'Content-Range': 'bytes {}-{}/{}'.format(offset, offset + len(content) - 1, size),
+        })
+
+    assert upload_chunk(old_chunk, 0, initial_mtime).status_code == 200
+    # Omitting file_mtime preserves the existing resumable-upload behavior.
+    assert api.get_upload_tmp_file_offset(repo.id, path) == len(old_chunk)
+    assert api.get_upload_tmp_file_offset(repo.id, path, timestamp - 1) == len(old_chunk)
+
+    # Changed content, or an old upload without an attribute, must restart.
+    assert api.get_upload_tmp_file_offset(repo.id, path, timestamp) == 0
+    assert api.get_upload_tmp_file_offset(repo.id, path) == 0
+    assert upload_chunk(new_chunk, 0, mtime).status_code == 200
+    assert api.get_upload_tmp_file_offset(repo.id, path, timestamp) == len(new_chunk)
+    assert upload_chunk(tail, len(new_chunk), mtime).status_code == 200
+
+    file_id = api.get_file_id_by_path(repo.id, path)
+    token = api.get_fileserver_access_token(repo.id, file_id, 'download', USER, False)
+    response = requests.get('http://127.0.0.1:8082/files/' + token + '/' + name)
+    assert response.status_code == 200
+    assert response.content == new_chunk + tail
+
+
 def test_ajax_mtime(repo):
     create_test_file()
     obj_id = '{"parent_dir":"/"}'
@@ -559,3 +610,89 @@ def test_api_mtime(repo):
 
     assert dent.mtime == 1695809905
 
+@pytest.mark.parametrize('is_ajax', [True, False])
+def test_resumable_upload_offset_invalid(repo, is_ajax):
+    create_test_file()
+    obj_id = '{"parent_dir":"/"}'
+    token = api.get_fileserver_access_token(repo.id, obj_id, 'upload', USER, False)
+    if is_ajax:
+        upload_url_base = 'http://127.0.0.1:8082/upload-aj/' + token
+    else:
+        upload_url_base = 'http://127.0.0.1:8082/upload-api/' + token
+    parent_dir = '/'
+
+    # 1. When temp file does not exist, upload chunk with offset != 0 (e.g. uploading chunk 2 first)
+    headers = {
+        'Content-Range': 'bytes {}-{}/{}'.format(
+            str(len(chunked_part1_content)), str(total_size - 1), str(total_size)
+        ),
+        'Content-Disposition': 'attachment; filename="{}"'.format(resumable_file_name),
+    }
+    response = request_resumable_upload(
+        chunked_part2_path, headers, upload_url_base, parent_dir, is_ajax
+    )
+    assert response.status_code == 400
+    assert 'Upload offset is invalid' in response.text
+
+    # 2. Upload first chunk normally (offset == 0)
+    headers = {
+        'Content-Range': 'bytes 0-{}/{}'.format(
+            str(len(chunked_part1_content) - 1), str(total_size)
+        ),
+        'Content-Disposition': 'attachment; filename="{}"'.format(resumable_file_name),
+    }
+    response = request_resumable_upload(
+        chunked_part1_path, headers, upload_url_base, parent_dir, is_ajax
+    )
+    assert_resumable_upload_response(
+        response, repo.id, resumable_file_name, False
+    )
+
+    # 3. When temp file already exists, upload chunk with offset != temp file size.
+    # Re-upload chunk 1 (offset == 0, while temp file size == len(chunked_part1_content))
+    headers = {
+        'Content-Range': 'bytes 0-{}/{}'.format(
+            str(len(chunked_part1_content) - 1), str(total_size)
+        ),
+        'Content-Disposition': 'attachment; filename="{}"'.format(resumable_file_name),
+    }
+    response = request_resumable_upload(
+        chunked_part1_path, headers, upload_url_base, parent_dir, is_ajax
+    )
+    assert response.status_code == 400
+    assert 'Upload offset is invalid' in response.text
+
+    # 4. Upload chunk with offset > temp file size
+    headers = {
+        'Content-Range': 'bytes {}-{}/{}'.format(
+            str(len(chunked_part1_content) + 5), str(total_size - 1), str(total_size)
+        ),
+        'Content-Disposition': 'attachment; filename="{}"'.format(resumable_file_name),
+    }
+    response = request_resumable_upload(
+        chunked_part2_path, headers, upload_url_base, parent_dir, is_ajax
+    )
+    assert response.status_code == 400
+    assert 'Upload offset is invalid' in response.text
+
+    # 5. Upload second chunk with correct offset (offset == len(chunked_part1_content))
+    headers = {
+        'Content-Range': 'bytes {}-{}/{}'.format(
+            str(len(chunked_part1_content)), str(total_size - 1), str(total_size)
+        ),
+        'Content-Disposition': 'attachment; filename="{}"'.format(resumable_file_name),
+    }
+    response = request_resumable_upload(
+        chunked_part2_path, headers, upload_url_base, parent_dir, is_ajax
+    )
+    assert_resumable_upload_response(
+        response, repo.id, resumable_file_name, True
+    )
+
+    time.sleep(1.5)
+    repo_size = api.get_repo_size(repo.id)
+    assert repo_size == total_size
+
+    time.sleep(1)
+    del_repo_files(repo.id)
+    del_local_files()

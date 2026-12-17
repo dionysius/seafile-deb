@@ -18,6 +18,7 @@ import logging
 import posixpath
 import re
 
+from django.conf import settings
 from django.core.cache import cache
 from django.contrib.sites.shortcuts import get_current_site
 from django.contrib import messages
@@ -44,7 +45,7 @@ from seahub.auth import SESSION_MOBILE_LOGIN_KEY
 from seahub.base.decorators import repo_passwd_set_required
 from seahub.base.accounts import ANONYMOUS_EMAIL, User
 from seahub.base.templatetags.seahub_tags import file_icon_filter
-from seahub.share.models import FileShare, check_share_link_common
+from seahub.share.models import FileShare, check_share_link_common, check_share_link_access_by_scope
 from seahub.share.decorators import share_link_audit, share_link_login_required
 from seahub.wiki.utils import get_wiki_dirent
 from seahub.wiki.models import Wiki, WikiDoesNotExist, WikiPageMissing
@@ -56,6 +57,8 @@ from seahub.utils import render_error, is_org_context, \
     normalize_file_path, get_service_url, \
     normalize_cache_key, gen_file_get_url_by_sharelink, gen_file_get_url_new
 from seahub.utils.ip import get_remote_ip
+from seahub.utils.markdown import markdown_contains_image
+from seahub.utils.document_assets import get_share_upload_access
 from seahub.utils.file_types import (IMAGE, PDF, SVG, AUDIO,
                                      MARKDOWN, TEXT, VIDEO, SEADOC, EXCALIDRAW)
 from seahub.utils.timeutils import timestamp_to_isoformat_timestr
@@ -471,34 +474,41 @@ def view_lib_file_via_smart_link(request, dirent_uuid, dirent_name):
     dirent_path = posixpath.join(parent_path, dirent_name_from_uuid_map.strip('/'))
 
     readonly = request.GET.get('readonly', 'false')
-    filetype = request.GET.get('filetype', 'Excalidraw')
-    if readonly.lower() == 'true' and filetype == 'Excalidraw':
+    filetype, fileext = get_file_type_and_ext(dirent_name_from_uuid_map)
+    if readonly.lower() == 'true' and not is_dir and filetype == EXCALIDRAW:
+
+        permission = check_folder_permission(request, repo_id, parent_path)
+        if not permission:
+            return render_permission_error(request, _('Unable to view file'))
+
+        op_perms = parse_repo_perm(permission)
+        # This view exposes a raw file URL, so preview permission alone is insufficient.
+        if not op_perms.can_preview or not op_perms.can_download:
+            return render_permission_error(request, _('Unable to view file'))
 
         template = 'shared_file_view_react.html'
 
-        req_path = os.path.join(parent_path, uuid_map.filename)
+        req_path = dirent_path
         filename = dirent_name_from_uuid_map
-        redirect_to = reverse('view_lib_file', args=[repo_id, dirent_path])
-        fileext = 'exdraw'
-        filetype = 'Excalidraw'
         file_id = seafile_api.get_file_id_by_path(repo_id, req_path)
-        file_uuid = get_exdraw_file_uuid(repo, req_path)
+        if not file_id:
+            raise Http404
+
         username = request.user.username
+        token = seafile_api.get_fileserver_access_token(
+            repo_id, file_id, 'view', username, use_onetime=True)
+        if not token:
+            return render_permission_error(request, _('Unable to view file'))
+
+        raw_path = gen_file_get_url(token, filename)
+        file_uuid = get_exdraw_file_uuid(repo, req_path)
         exdraw_perm = 'r'
         excalidraw_access_token = gen_exdraw_access_token(file_uuid, filename, username, permission=exdraw_perm)
-        use_onetime = False if filetype in (VIDEO, AUDIO) else True
-        token = seafile_api.get_fileserver_access_token(repo_id, file_id,
-                                                    'view', username,
-                                                    use_onetime=use_onetime)
-        if token:
-            raw_path = gen_file_get_url(token, filename)
 
-        obj_id = get_file_id_by_path(repo_id, req_path)
         file_size = seafile_api.get_file_size(repo.store_id, repo.version, file_id)
-        shared_by = username
         data = {
             'repo': repo,
-            'obj_id': obj_id,
+            'obj_id': file_id,
             'from_shared_dir': True,
             'path': req_path,
             'file_name': filename,
@@ -1384,13 +1394,16 @@ def view_shared_file(request, fileshare):
         else:
             name = username
             username = str(time.time())
-            ret_dict['seadoc_access_token'] = gen_share_seadoc_access_token(file_uuid, filename, username, name, permission=seadoc_perm)
+            ret_dict['seadoc_access_token'] = gen_share_seadoc_access_token(
+                file_uuid, filename, username, name, permission=seadoc_perm,
+                share_access=get_share_upload_access(request, fileshare, path))
 
         ret_dict['share_link_username'] = username
 
         send_file_access_msg(request, repo, path, 'web')
         request.session['seadoc_share_session'] = {
             'file_uuid': file_uuid,
+            'share_token': fileshare.token,
             'permission': seadoc_perm,
             'seadoc_access_token': ret_dict['seadoc_access_token'],
         }
@@ -1407,13 +1420,16 @@ def view_shared_file(request, fileshare):
         if not can_edit:
             ret_dict['excalidraw_access_token'] = gen_exdraw_access_token(file_uuid, filename, username, permission=exdraw_perm)
         else:
-            ret_dict['excalidraw_access_token'] = gen_share_exdraw_access_token(file_uuid, filename, username, name, permission=exdraw_perm)
+            ret_dict['excalidraw_access_token'] = gen_share_exdraw_access_token(
+                file_uuid, filename, username, name, permission=exdraw_perm,
+                share_access=get_share_upload_access(request, fileshare, path))
 
         ret_dict['name'] = name
         ret_dict['share_link_username'] = username
         send_file_access_msg(request, repo, path, 'web')
         request.session['exdraw_share_session'] = {
             'file_uuid': file_uuid,
+            'share_token': fileshare.token,
             'permission': exdraw_perm,
             'excalidraw_access_token': ret_dict['excalidraw_access_token'],
         }
@@ -1491,7 +1507,6 @@ def view_shared_file(request, fileshare):
             shared_file_download_url = ''
 
     accessible_repos = get_unencry_rw_repos_by_user(request)
-    save_to_link = reverse('save_shared_link') + '?t=' + token
 
     permissions = fileshare.get_permissions()
 
@@ -1520,7 +1535,6 @@ def view_shared_file(request, fileshare):
             'file_encoding_list': ret_dict['file_encoding_list'],
             'filetype': ret_dict['filetype'],
             'accessible_repos': accessible_repos,
-            'save_to_link': save_to_link,
             'traffic_over_limit': False,
             'permissions': permissions,
             'enable_watermark': ENABLE_WATERMARK,
@@ -1667,11 +1681,15 @@ def view_file_via_shared_dir(request, fileshare):
         ret_dict['can_edit_file'] = can_edit
         seadoc_perm = 'rw' if can_edit else 'r'
         ret_dict['file_perm'] = seadoc_perm
-        ret_dict['seadoc_access_token'] = gen_seadoc_access_token(file_uuid, filename, username, permission=seadoc_perm)
+        ret_dict['seadoc_access_token'] = gen_seadoc_access_token(
+            file_uuid, filename, username, permission=seadoc_perm,
+            share_access=get_share_upload_access(request, fileshare, real_path))
 
         send_file_access_msg(request, repo, real_path, 'web')
         request.session['seadoc_share_session'] = {
             'file_uuid': file_uuid,
+            'share_token': fileshare.token,
+            'share_file_path': real_path,
             'permission': seadoc_perm,
             'seadoc_access_token': ret_dict['seadoc_access_token'],
         }
@@ -2023,6 +2041,14 @@ def view_media_file_via_share_link(request):
     if not image_path or not token:
         return HttpResponseBadRequest('invalid params')
 
+    if settings.SHARE_LINK_LOGIN_REQUIRED and not request.user.is_authenticated:
+        return render_permission_error(request, _('Permission denied'))
+
+    image_file_name = os.path.basename(image_path)
+    image_type, image_ext = get_file_type_and_ext(image_file_name)
+    if image_type != IMAGE:
+        return render_error(request, 'Invalid file type')
+
     file_share = FileShare.objects.get_valid_file_link_by_token(token)
 
     if not file_share:
@@ -2033,7 +2059,7 @@ def view_media_file_via_share_link(request):
         err_msg = 'Share link has expired'
         return render_error(request, err_msg)
 
-    if not check_share_link_user_access(file_share, request.user.username):
+    if not check_share_link_access_by_scope(request, file_share):
         err_msg = _('Permission denied')
         return render_error(request, err_msg)
 
@@ -2045,7 +2071,7 @@ def view_media_file_via_share_link(request):
     shared_file_name = os.path.basename(file_share.path)
     file_type, file_ext = get_file_type_and_ext(shared_file_name)
 
-    if file_type != MARKDOWN and file_type != EXCALIDRAW:
+    if file_type != MARKDOWN:
         err_msg = 'Invalid file type'
         return render_error(request, err_msg)
 
@@ -2065,19 +2091,10 @@ def view_media_file_via_share_link(request):
     if err_msg:
         return render_error(request, err_msg)
 
-    # If the image does not exist in markdown
-    serviceURL = get_service_url().rstrip('/')
-    image_file_name = os.path.basename(image_path)
-
-    # Translation ‘(’ ')'
-    image_file_name = image_file_name.replace('(', r'\(')
-    image_file_name = image_file_name.replace(')', r'\)')
-    encoded_image_file_name = urllib.parse.quote(image_file_name)
-
-    safe_pattern = f'({serviceURL})/lib/({repo_id})/file(.*?){re.escape(encoded_image_file_name)}\\?raw=1'
-    p = re.compile(safe_pattern)
-    result = re.search(p, file_content)
-    if not result:
+    # Only allow images referenced by their full URL in the shared Markdown.
+    image_url = '%s/lib/%s/file%s?raw=1' % (
+        get_service_url().rstrip('/'), repo_id, urllib.parse.quote(image_path))
+    if not markdown_contains_image(file_content, image_url):
         return render_error(request, 'Image does not exist')
 
     # get image
@@ -2094,6 +2111,9 @@ def view_media_file_via_share_link(request):
 
 
 def view_media_file_via_public_wiki(request):
+    if not settings.ENABLE_WIKI:
+        raise Http404
+
     image_path = request.GET.get('path', '')
     slug = request.GET.get('slug', '')
     if not image_path or not slug:

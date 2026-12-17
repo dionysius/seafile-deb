@@ -9,9 +9,9 @@
       "name": "static/css/commons.78fe33c5.css",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/css/commons.78fe33c5.css"
     },
-    "static/css/excalidrawEditor.226dd4ff.css": {
-      "name": "static/css/excalidrawEditor.226dd4ff.css",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/css/excalidrawEditor.226dd4ff.css"
+    "static/css/excalidrawEditor.c96865ea.css": {
+      "name": "static/css/excalidrawEditor.c96865ea.css",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/css/excalidrawEditor.c96865ea.css"
     },
     "static/css/fileHistory.621ee70b.css": {
       "name": "static/css/fileHistory.621ee70b.css",
@@ -25,9 +25,9 @@
       "name": "static/css/fileView.8a8f81f0.css",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/css/fileView.8a8f81f0.css"
     },
-    "static/css/historyTrashFileView.4a5d6d73.css": {
-      "name": "static/css/historyTrashFileView.4a5d6d73.css",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/css/historyTrashFileView.4a5d6d73.css"
+    "static/css/historyTrashFileView.64bc72a5.css": {
+      "name": "static/css/historyTrashFileView.64bc72a5.css",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/css/historyTrashFileView.64bc72a5.css"
     },
     "static/css/markdownEditor.f7cc430c.css": {
       "name": "static/css/markdownEditor.f7cc430c.css",
@@ -73,9 +73,9 @@
       "name": "static/css/sharedFileViewAudio.fee50ac4.css",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/css/sharedFileViewAudio.fee50ac4.css"
     },
-    "static/css/sharedFileViewExdraw.ebd6e740.css": {
-      "name": "static/css/sharedFileViewExdraw.ebd6e740.css",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/css/sharedFileViewExdraw.ebd6e740.css"
+    "static/css/sharedFileViewExdraw.cfa235fe.css": {
+      "name": "static/css/sharedFileViewExdraw.cfa235fe.css",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/css/sharedFileViewExdraw.cfa235fe.css"
     },
     "static/css/sharedFileViewImage.37f6b169.css": {
       "name": "static/css/sharedFileViewImage.37f6b169.css",
@@ -1101,29 +1101,29 @@
       "name": "static/js/9997.39a742b3.chunk.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/9997.39a742b3.chunk.js"
     },
-    "static/js/app.ba4a99ad.js": {
-      "name": "static/js/app.ba4a99ad.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/app.ba4a99ad.js"
+    "static/js/app.47122fc6.js": {
+      "name": "static/js/app.47122fc6.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/app.47122fc6.js"
     },
-    "static/js/app.ba4a99ad.js.LICENSE.txt": {
-      "name": "static/js/app.ba4a99ad.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/app.ba4a99ad.js.LICENSE.txt"
+    "static/js/app.47122fc6.js.LICENSE.txt": {
+      "name": "static/js/app.47122fc6.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/app.47122fc6.js.LICENSE.txt"
     },
-    "static/js/commons.8b4992e1.js": {
-      "name": "static/js/commons.8b4992e1.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/commons.8b4992e1.js"
+    "static/js/commons.6a9f419e.js": {
+      "name": "static/js/commons.6a9f419e.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/commons.6a9f419e.js"
     },
-    "static/js/commons.8b4992e1.js.LICENSE.txt": {
-      "name": "static/js/commons.8b4992e1.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/commons.8b4992e1.js.LICENSE.txt"
+    "static/js/commons.6a9f419e.js.LICENSE.txt": {
+      "name": "static/js/commons.6a9f419e.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/commons.6a9f419e.js.LICENSE.txt"
     },
-    "static/js/excalidrawEditor.978d36f1.js": {
-      "name": "static/js/excalidrawEditor.978d36f1.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/excalidrawEditor.978d36f1.js"
+    "static/js/excalidrawEditor.ff12dd44.js": {
+      "name": "static/js/excalidrawEditor.ff12dd44.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/excalidrawEditor.ff12dd44.js"
     },
-    "static/js/excalidrawEditor.978d36f1.js.LICENSE.txt": {
-      "name": "static/js/excalidrawEditor.978d36f1.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/excalidrawEditor.978d36f1.js.LICENSE.txt"
+    "static/js/excalidrawEditor.ff12dd44.js.LICENSE.txt": {
+      "name": "static/js/excalidrawEditor.ff12dd44.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/excalidrawEditor.ff12dd44.js.LICENSE.txt"
     },
     "static/js/fileHistory.6a2b849e.js": {
       "name": "static/js/fileHistory.6a2b849e.js",
@@ -1133,45 +1133,45 @@
       "name": "static/js/fileHistoryOld.1048b7d8.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/fileHistoryOld.1048b7d8.js"
     },
-    "static/js/fileView.acba557c.js": {
-      "name": "static/js/fileView.acba557c.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/fileView.acba557c.js"
+    "static/js/fileView.73133c4c.js": {
+      "name": "static/js/fileView.73133c4c.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/fileView.73133c4c.js"
     },
-    "static/js/fileView.acba557c.js.LICENSE.txt": {
-      "name": "static/js/fileView.acba557c.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/fileView.acba557c.js.LICENSE.txt"
+    "static/js/fileView.73133c4c.js.LICENSE.txt": {
+      "name": "static/js/fileView.73133c4c.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/fileView.73133c4c.js.LICENSE.txt"
     },
-    "static/js/historyTrashFileView.25b884a4.js": {
-      "name": "static/js/historyTrashFileView.25b884a4.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/historyTrashFileView.25b884a4.js"
+    "static/js/historyTrashFileView.b140f895.js": {
+      "name": "static/js/historyTrashFileView.b140f895.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/historyTrashFileView.b140f895.js"
     },
-    "static/js/historyTrashFileView.25b884a4.js.LICENSE.txt": {
-      "name": "static/js/historyTrashFileView.25b884a4.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/historyTrashFileView.25b884a4.js.LICENSE.txt"
+    "static/js/historyTrashFileView.b140f895.js.LICENSE.txt": {
+      "name": "static/js/historyTrashFileView.b140f895.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/historyTrashFileView.b140f895.js.LICENSE.txt"
     },
     "static/js/institutionAdmin.959705d2.js": {
       "name": "static/js/institutionAdmin.959705d2.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/institutionAdmin.959705d2.js"
     },
-    "static/js/markdownEditor.de9e40d4.js": {
-      "name": "static/js/markdownEditor.de9e40d4.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/markdownEditor.de9e40d4.js"
+    "static/js/markdownEditor.a50926e3.js": {
+      "name": "static/js/markdownEditor.a50926e3.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/markdownEditor.a50926e3.js"
     },
-    "static/js/markdownEditor.de9e40d4.js.LICENSE.txt": {
-      "name": "static/js/markdownEditor.de9e40d4.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/markdownEditor.de9e40d4.js.LICENSE.txt"
+    "static/js/markdownEditor.a50926e3.js.LICENSE.txt": {
+      "name": "static/js/markdownEditor.a50926e3.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/markdownEditor.a50926e3.js.LICENSE.txt"
     },
     "static/js/orgAdmin.ba4750be.js": {
       "name": "static/js/orgAdmin.ba4750be.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/orgAdmin.ba4750be.js"
     },
-    "static/js/plainMarkdownEditor.6dda28cc.js": {
-      "name": "static/js/plainMarkdownEditor.6dda28cc.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/plainMarkdownEditor.6dda28cc.js"
+    "static/js/plainMarkdownEditor.929f19cf.js": {
+      "name": "static/js/plainMarkdownEditor.929f19cf.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/plainMarkdownEditor.929f19cf.js"
     },
-    "static/js/plainMarkdownEditor.6dda28cc.js.LICENSE.txt": {
-      "name": "static/js/plainMarkdownEditor.6dda28cc.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/plainMarkdownEditor.6dda28cc.js.LICENSE.txt"
+    "static/js/plainMarkdownEditor.929f19cf.js.LICENSE.txt": {
+      "name": "static/js/plainMarkdownEditor.929f19cf.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/plainMarkdownEditor.929f19cf.js.LICENSE.txt"
     },
     "static/js/repoFolderTrash.9dbe217e.js": {
       "name": "static/js/repoFolderTrash.9dbe217e.js",
@@ -1185,77 +1185,77 @@
       "name": "static/js/repoSnapshot.d0bd46de.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/repoSnapshot.d0bd46de.js"
     },
-    "static/js/runtime.e52ef6c4.js": {
-      "name": "static/js/runtime.e52ef6c4.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/runtime.e52ef6c4.js"
+    "static/js/runtime.9e066210.js": {
+      "name": "static/js/runtime.9e066210.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/runtime.9e066210.js"
     },
-    "static/js/sdocFileHistory.e0d33d28.js": {
-      "name": "static/js/sdocFileHistory.e0d33d28.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sdocFileHistory.e0d33d28.js"
+    "static/js/sdocFileHistory.b16c7378.js": {
+      "name": "static/js/sdocFileHistory.b16c7378.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sdocFileHistory.b16c7378.js"
     },
-    "static/js/sdocFileHistory.e0d33d28.js.LICENSE.txt": {
-      "name": "static/js/sdocFileHistory.e0d33d28.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sdocFileHistory.e0d33d28.js.LICENSE.txt"
+    "static/js/sdocFileHistory.b16c7378.js.LICENSE.txt": {
+      "name": "static/js/sdocFileHistory.b16c7378.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sdocFileHistory.b16c7378.js.LICENSE.txt"
     },
-    "static/js/sdocPublishedRevision.25132082.js": {
-      "name": "static/js/sdocPublishedRevision.25132082.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sdocPublishedRevision.25132082.js"
+    "static/js/sdocPublishedRevision.bca00168.js": {
+      "name": "static/js/sdocPublishedRevision.bca00168.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sdocPublishedRevision.bca00168.js"
     },
-    "static/js/sdocPublishedRevision.25132082.js.LICENSE.txt": {
-      "name": "static/js/sdocPublishedRevision.25132082.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sdocPublishedRevision.25132082.js.LICENSE.txt"
+    "static/js/sdocPublishedRevision.bca00168.js.LICENSE.txt": {
+      "name": "static/js/sdocPublishedRevision.bca00168.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sdocPublishedRevision.bca00168.js.LICENSE.txt"
     },
     "static/js/settings.fe00abc3.js": {
       "name": "static/js/settings.fe00abc3.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/settings.fe00abc3.js"
     },
-    "static/js/sharedDirView.80c8fbd2.js": {
-      "name": "static/js/sharedDirView.80c8fbd2.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedDirView.80c8fbd2.js"
+    "static/js/sharedDirView.61386592.js": {
+      "name": "static/js/sharedDirView.61386592.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedDirView.61386592.js"
     },
-    "static/js/sharedFileViewAudio.badbc1d1.js": {
-      "name": "static/js/sharedFileViewAudio.badbc1d1.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewAudio.badbc1d1.js"
+    "static/js/sharedFileViewAudio.6f35f488.js": {
+      "name": "static/js/sharedFileViewAudio.6f35f488.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewAudio.6f35f488.js"
     },
-    "static/js/sharedFileViewAudio.badbc1d1.js.LICENSE.txt": {
-      "name": "static/js/sharedFileViewAudio.badbc1d1.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewAudio.badbc1d1.js.LICENSE.txt"
+    "static/js/sharedFileViewAudio.6f35f488.js.LICENSE.txt": {
+      "name": "static/js/sharedFileViewAudio.6f35f488.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewAudio.6f35f488.js.LICENSE.txt"
     },
     "static/js/sharedFileViewDocument.c832181a.js": {
       "name": "static/js/sharedFileViewDocument.c832181a.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewDocument.c832181a.js"
     },
-    "static/js/sharedFileViewExdraw.ea34f4cf.js": {
-      "name": "static/js/sharedFileViewExdraw.ea34f4cf.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewExdraw.ea34f4cf.js"
+    "static/js/sharedFileViewExdraw.908d2f29.js": {
+      "name": "static/js/sharedFileViewExdraw.908d2f29.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewExdraw.908d2f29.js"
     },
-    "static/js/sharedFileViewExdraw.ea34f4cf.js.LICENSE.txt": {
-      "name": "static/js/sharedFileViewExdraw.ea34f4cf.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewExdraw.ea34f4cf.js.LICENSE.txt"
+    "static/js/sharedFileViewExdraw.908d2f29.js.LICENSE.txt": {
+      "name": "static/js/sharedFileViewExdraw.908d2f29.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewExdraw.908d2f29.js.LICENSE.txt"
     },
     "static/js/sharedFileViewImage.dfcce07d.js": {
       "name": "static/js/sharedFileViewImage.dfcce07d.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewImage.dfcce07d.js"
     },
-    "static/js/sharedFileViewMarkdown.079d5895.js": {
-      "name": "static/js/sharedFileViewMarkdown.079d5895.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewMarkdown.079d5895.js"
+    "static/js/sharedFileViewMarkdown.a9dc3128.js": {
+      "name": "static/js/sharedFileViewMarkdown.a9dc3128.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewMarkdown.a9dc3128.js"
     },
-    "static/js/sharedFileViewMarkdown.079d5895.js.LICENSE.txt": {
-      "name": "static/js/sharedFileViewMarkdown.079d5895.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewMarkdown.079d5895.js.LICENSE.txt"
+    "static/js/sharedFileViewMarkdown.a9dc3128.js.LICENSE.txt": {
+      "name": "static/js/sharedFileViewMarkdown.a9dc3128.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewMarkdown.a9dc3128.js.LICENSE.txt"
     },
     "static/js/sharedFileViewPDF.274c84c5.js": {
       "name": "static/js/sharedFileViewPDF.274c84c5.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewPDF.274c84c5.js"
     },
-    "static/js/sharedFileViewSdoc.776323c2.js": {
-      "name": "static/js/sharedFileViewSdoc.776323c2.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewSdoc.776323c2.js"
+    "static/js/sharedFileViewSdoc.205c396a.js": {
+      "name": "static/js/sharedFileViewSdoc.205c396a.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewSdoc.205c396a.js"
     },
-    "static/js/sharedFileViewSdoc.776323c2.js.LICENSE.txt": {
-      "name": "static/js/sharedFileViewSdoc.776323c2.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewSdoc.776323c2.js.LICENSE.txt"
+    "static/js/sharedFileViewSdoc.205c396a.js.LICENSE.txt": {
+      "name": "static/js/sharedFileViewSdoc.205c396a.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewSdoc.205c396a.js.LICENSE.txt"
     },
     "static/js/sharedFileViewSpreadsheet.3d1df77c.js": {
       "name": "static/js/sharedFileViewSpreadsheet.3d1df77c.js",
@@ -1265,25 +1265,25 @@
       "name": "static/js/sharedFileViewSVG.307d3352.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewSVG.307d3352.js"
     },
-    "static/js/sharedFileViewText.b8470232.js": {
-      "name": "static/js/sharedFileViewText.b8470232.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewText.b8470232.js"
+    "static/js/sharedFileViewText.e8b33761.js": {
+      "name": "static/js/sharedFileViewText.e8b33761.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewText.e8b33761.js"
     },
-    "static/js/sharedFileViewText.b8470232.js.LICENSE.txt": {
-      "name": "static/js/sharedFileViewText.b8470232.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewText.b8470232.js.LICENSE.txt"
+    "static/js/sharedFileViewText.e8b33761.js.LICENSE.txt": {
+      "name": "static/js/sharedFileViewText.e8b33761.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewText.e8b33761.js.LICENSE.txt"
     },
     "static/js/sharedFileViewUnknown.56120cfd.js": {
       "name": "static/js/sharedFileViewUnknown.56120cfd.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewUnknown.56120cfd.js"
     },
-    "static/js/sharedFileViewVideo.81a805a6.js": {
-      "name": "static/js/sharedFileViewVideo.81a805a6.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewVideo.81a805a6.js"
+    "static/js/sharedFileViewVideo.a3e126ea.js": {
+      "name": "static/js/sharedFileViewVideo.a3e126ea.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewVideo.a3e126ea.js"
     },
-    "static/js/sharedFileViewVideo.81a805a6.js.LICENSE.txt": {
-      "name": "static/js/sharedFileViewVideo.81a805a6.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewVideo.81a805a6.js.LICENSE.txt"
+    "static/js/sharedFileViewVideo.a3e126ea.js.LICENSE.txt": {
+      "name": "static/js/sharedFileViewVideo.a3e126ea.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/sharedFileViewVideo.a3e126ea.js.LICENSE.txt"
     },
     "static/js/subscription.ea01f5b8.js": {
       "name": "static/js/subscription.ea01f5b8.js",
@@ -1301,9 +1301,9 @@
       "name": "static/js/TCView.b4a82d96.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/TCView.b4a82d96.js"
     },
-    "static/js/uploadLink.dabaca9d.js": {
-      "name": "static/js/uploadLink.dabaca9d.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/uploadLink.dabaca9d.js"
+    "static/js/uploadLink.96d979da.js": {
+      "name": "static/js/uploadLink.96d979da.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/uploadLink.96d979da.js"
     },
     "static/js/viewFileCollaboraOnline.f43d040a.js": {
       "name": "static/js/viewFileCollaboraOnline.f43d040a.js",
@@ -1317,41 +1317,41 @@
       "name": "static/js/viewFileOnlyoffice.2c6a32e7.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileOnlyoffice.2c6a32e7.js"
     },
-    "static/js/viewFileSdoc.09e9ae94.js": {
-      "name": "static/js/viewFileSdoc.09e9ae94.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileSdoc.09e9ae94.js"
+    "static/js/viewFileSdoc.6f1b0a5d.js": {
+      "name": "static/js/viewFileSdoc.6f1b0a5d.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileSdoc.6f1b0a5d.js"
     },
-    "static/js/viewFileSdoc.09e9ae94.js.LICENSE.txt": {
-      "name": "static/js/viewFileSdoc.09e9ae94.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileSdoc.09e9ae94.js.LICENSE.txt"
+    "static/js/viewFileSdoc.6f1b0a5d.js.LICENSE.txt": {
+      "name": "static/js/viewFileSdoc.6f1b0a5d.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileSdoc.6f1b0a5d.js.LICENSE.txt"
     },
     "static/js/viewFileSpreadsheet.1b92a2cb.js": {
       "name": "static/js/viewFileSpreadsheet.1b92a2cb.js",
       "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileSpreadsheet.1b92a2cb.js"
     },
-    "static/js/viewFileText.d1ab7589.js": {
-      "name": "static/js/viewFileText.d1ab7589.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileText.d1ab7589.js"
+    "static/js/viewFileText.f2e5b039.js": {
+      "name": "static/js/viewFileText.f2e5b039.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileText.f2e5b039.js"
     },
-    "static/js/viewFileText.d1ab7589.js.LICENSE.txt": {
-      "name": "static/js/viewFileText.d1ab7589.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileText.d1ab7589.js.LICENSE.txt"
+    "static/js/viewFileText.f2e5b039.js.LICENSE.txt": {
+      "name": "static/js/viewFileText.f2e5b039.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/viewFileText.f2e5b039.js.LICENSE.txt"
     },
-    "static/js/wiki.371ed4de.js": {
-      "name": "static/js/wiki.371ed4de.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/wiki.371ed4de.js"
+    "static/js/wiki.35381d74.js": {
+      "name": "static/js/wiki.35381d74.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/wiki.35381d74.js"
     },
-    "static/js/wiki.371ed4de.js.LICENSE.txt": {
-      "name": "static/js/wiki.371ed4de.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/wiki.371ed4de.js.LICENSE.txt"
+    "static/js/wiki.35381d74.js.LICENSE.txt": {
+      "name": "static/js/wiki.35381d74.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/wiki.35381d74.js.LICENSE.txt"
     },
-    "static/js/wiki2.92f52f93.js": {
-      "name": "static/js/wiki2.92f52f93.js",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/wiki2.92f52f93.js"
+    "static/js/wiki2.3da241be.js": {
+      "name": "static/js/wiki2.3da241be.js",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/wiki2.3da241be.js"
     },
-    "static/js/wiki2.92f52f93.js.LICENSE.txt": {
-      "name": "static/js/wiki2.92f52f93.js.LICENSE.txt",
-      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/wiki2.92f52f93.js.LICENSE.txt"
+    "static/js/wiki2.3da241be.js.LICENSE.txt": {
+      "name": "static/js/wiki2.3da241be.js.LICENSE.txt",
+      "path": "/home/runner/work/seahub/seahub/frontend/build/frontend/static/js/wiki2.3da241be.js.LICENSE.txt"
     },
     "static/media/Assistant-Bold.14280543a73d6738a929.woff2": {
       "name": "static/media/Assistant-Bold.14280543a73d6738a929.woff2",
@@ -1372,265 +1372,265 @@
   },
   "chunks": {
     "app": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/app.9a7916cd.css",
-      "static/js/app.ba4a99ad.js"
+      "static/js/app.47122fc6.js"
     ],
     "excalidrawEditor": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
-      "static/css/excalidrawEditor.226dd4ff.css",
-      "static/js/excalidrawEditor.978d36f1.js"
+      "static/js/commons.6a9f419e.js",
+      "static/css/excalidrawEditor.c96865ea.css",
+      "static/js/excalidrawEditor.ff12dd44.js"
     ],
     "fileHistory": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/fileHistory.621ee70b.css",
       "static/js/fileHistory.6a2b849e.js"
     ],
     "fileHistoryOld": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/fileHistoryOld.1a53da96.css",
       "static/js/fileHistoryOld.1048b7d8.js"
     ],
     "fileView": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/fileView.8a8f81f0.css",
-      "static/js/fileView.acba557c.js"
+      "static/js/fileView.73133c4c.js"
     ],
     "historyTrashFileView": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
-      "static/css/historyTrashFileView.4a5d6d73.css",
-      "static/js/historyTrashFileView.25b884a4.js"
+      "static/js/commons.6a9f419e.js",
+      "static/css/historyTrashFileView.64bc72a5.css",
+      "static/js/historyTrashFileView.b140f895.js"
     ],
     "institutionAdmin": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/js/institutionAdmin.959705d2.js"
     ],
     "markdownEditor": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/markdownEditor.f7cc430c.css",
-      "static/js/markdownEditor.de9e40d4.js"
+      "static/js/markdownEditor.a50926e3.js"
     ],
     "orgAdmin": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/orgAdmin.3399c059.css",
       "static/js/orgAdmin.ba4750be.js"
     ],
     "plainMarkdownEditor": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/plainMarkdownEditor.9506308c.css",
-      "static/js/plainMarkdownEditor.6dda28cc.js"
+      "static/js/plainMarkdownEditor.929f19cf.js"
     ],
     "repoFolderTrash": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/repoFolderTrash.197d1545.css",
       "static/js/repoFolderTrash.9dbe217e.js"
     ],
     "repoHistory": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/repoHistory.d3ff981a.css",
       "static/js/repoHistory.282d6427.js"
     ],
     "repoSnapshot": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/repoSnapshot.48530cc5.css",
       "static/js/repoSnapshot.d0bd46de.js"
     ],
     "sdocFileHistory": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/sdocFileHistory.3f23f7e4.css",
-      "static/js/sdocFileHistory.e0d33d28.js"
+      "static/js/sdocFileHistory.b16c7378.js"
     ],
     "sdocPublishedRevision": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/sdocPublishedRevision.87e5108d.css",
-      "static/js/sdocPublishedRevision.25132082.js"
+      "static/js/sdocPublishedRevision.bca00168.js"
     ],
     "settings": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/settings.32ef0882.css",
       "static/js/settings.fe00abc3.js"
     ],
     "sharedDirView": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/sharedDirView.92e60ed3.css",
-      "static/js/sharedDirView.80c8fbd2.js"
+      "static/js/sharedDirView.61386592.js"
     ],
     "sharedFileViewAudio": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/sharedFileViewAudio.fee50ac4.css",
-      "static/js/sharedFileViewAudio.badbc1d1.js"
+      "static/js/sharedFileViewAudio.6f35f488.js"
     ],
     "sharedFileViewDocument": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/js/sharedFileViewDocument.c832181a.js"
     ],
     "sharedFileViewExdraw": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
-      "static/css/sharedFileViewExdraw.ebd6e740.css",
-      "static/js/sharedFileViewExdraw.ea34f4cf.js"
+      "static/js/commons.6a9f419e.js",
+      "static/css/sharedFileViewExdraw.cfa235fe.css",
+      "static/js/sharedFileViewExdraw.908d2f29.js"
     ],
     "sharedFileViewImage": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/sharedFileViewImage.37f6b169.css",
       "static/js/sharedFileViewImage.dfcce07d.js"
     ],
     "sharedFileViewMarkdown": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/sharedFileViewMarkdown.91a594d3.css",
-      "static/js/sharedFileViewMarkdown.079d5895.js"
+      "static/js/sharedFileViewMarkdown.a9dc3128.js"
     ],
     "sharedFileViewPDF": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/js/sharedFileViewPDF.274c84c5.js"
     ],
     "sharedFileViewSdoc": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/sharedFileViewSdoc.ae6fd552.css",
-      "static/js/sharedFileViewSdoc.776323c2.js"
+      "static/js/sharedFileViewSdoc.205c396a.js"
     ],
     "sharedFileViewSpreadsheet": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/sharedFileViewSpreadsheet.681fc15c.css",
       "static/js/sharedFileViewSpreadsheet.3d1df77c.js"
     ],
     "sharedFileViewSVG": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/sharedFileViewSVG.e2d59eb8.css",
       "static/js/sharedFileViewSVG.307d3352.js"
     ],
     "sharedFileViewText": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/sharedFileViewText.c211ddb5.css",
-      "static/js/sharedFileViewText.b8470232.js"
+      "static/js/sharedFileViewText.e8b33761.js"
     ],
     "sharedFileViewUnknown": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/js/sharedFileViewUnknown.56120cfd.js"
     ],
     "sharedFileViewVideo": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/sharedFileViewVideo.e5297a99.css",
-      "static/js/sharedFileViewVideo.81a805a6.js"
+      "static/js/sharedFileViewVideo.a3e126ea.js"
     ],
     "subscription": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/subscription.a4ff7f78.css",
       "static/js/subscription.ea01f5b8.js"
     ],
     "sysAdmin": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/sysAdmin.324760b2.css",
       "static/js/sysAdmin.74c6d454.js"
     ],
     "TCAccept": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/TCAccept.9d2e820e.css",
       "static/js/TCAccept.7c0159d6.js"
     ],
     "TCView": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/TCView.9d2e820e.css",
       "static/js/TCView.b4a82d96.js"
     ],
     "uploadLink": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/uploadLink.f237c229.css",
-      "static/js/uploadLink.dabaca9d.js"
+      "static/js/uploadLink.96d979da.js"
     ],
     "viewFileCollaboraOnline": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/js/viewFileCollaboraOnline.f43d040a.js"
     ],
     "viewFileDocument": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/js/viewFileDocument.68406899.js"
     ],
     "viewFileOnlyoffice": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/js/viewFileOnlyoffice.2c6a32e7.js"
     ],
     "viewFileSdoc": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/viewFileSdoc.754b7493.css",
-      "static/js/viewFileSdoc.09e9ae94.js"
+      "static/js/viewFileSdoc.6f1b0a5d.js"
     ],
     "viewFileSpreadsheet": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/viewFileSpreadsheet.681fc15c.css",
       "static/js/viewFileSpreadsheet.1b92a2cb.js"
     ],
     "viewFileText": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/viewFileText.8059c4b7.css",
-      "static/js/viewFileText.d1ab7589.js"
+      "static/js/viewFileText.f2e5b039.js"
     ],
     "wiki": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/commons.78fe33c5.css",
-      "static/js/commons.8b4992e1.js",
+      "static/js/commons.6a9f419e.js",
       "static/css/wiki.d8fea871.css",
-      "static/js/wiki.371ed4de.js"
+      "static/js/wiki.35381d74.js"
     ],
     "wiki2": [
-      "static/js/runtime.e52ef6c4.js",
+      "static/js/runtime.9e066210.js",
       "static/css/wiki2.2a86792d.css",
-      "static/js/wiki2.92f52f93.js"
+      "static/js/wiki2.3da241be.js"
     ]
   }
 }

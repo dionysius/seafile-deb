@@ -37,7 +37,7 @@ from seahub.wiki2.utils import is_valid_wiki_name, get_wiki_config, WIKI_PAGES_D
     import_conflunece_to_wiki, import_wiki_page
 
 from seahub.utils import is_org_context, get_user_repos, is_pro_version, is_valid_dirent_name, \
-    get_no_duplicate_obj_name, HAS_FILE_SEARCH, HAS_FILE_SEASEARCH, gen_file_get_url, get_service_url
+    get_no_duplicate_obj_name, HAS_FILE_SEARCH, HAS_FILE_SEASEARCH, gen_file_get_url, get_service_url, normalize_file_path
 if HAS_FILE_SEARCH or HAS_FILE_SEASEARCH:
     from seahub.search.utils import search_wikis, ai_search_wikis
 
@@ -423,7 +423,7 @@ class Wiki2ConfigView(APIView):
         wiki.owner = repo_owner
 
         wiki_perm = check_wiki_permission(wiki, request.user.username)
-        if wiki_perm == 'r':
+        if wiki_perm != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -545,7 +545,7 @@ class Wiki2PagesView(APIView):
         wiki.owner = repo_owner
 
         wiki_perm = check_wiki_permission(wiki, request.user.username)
-        if wiki_perm == 'r':
+        if wiki_perm != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -643,7 +643,7 @@ class Wiki2PagesView(APIView):
         wiki.owner = repo_owner
 
         username = request.user.username
-        if not check_wiki_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -752,6 +752,11 @@ class Wiki2PageView(APIView):
             logger.error(e)
             latest_contributor, last_modified = None, 0
 
+        uuid_map = FileUUIDMap.objects.get_fileuuidmap_by_path(
+            repo_id, os.path.dirname(normalize_file_path(path)), filename, is_dir=False)
+        if not uuid_map or str(uuid_map.uuid) != doc_uuid:
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
         assets_url = '/api/v2.1/seadoc/download-image/' + doc_uuid
         seadoc_access_token = gen_seadoc_access_token(doc_uuid, filename, request.user.username, permission=permission, default_title='')
 
@@ -774,7 +779,7 @@ class Wiki2PageView(APIView):
         wiki.owner = repo_owner
 
         username = request.user.username
-        if not check_wiki_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -860,7 +865,7 @@ class Wiki2PageView(APIView):
         wiki.owner = repo_owner
 
         username = request.user.username
-        if not check_wiki_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -968,6 +973,11 @@ class Wiki2PublishPageView(APIView):
             logger.error(e)
             latest_contributor, last_modified = None, 0
 
+        uuid_map = FileUUIDMap.objects.get_fileuuidmap_by_path(
+            repo_id, os.path.dirname(normalize_file_path(path)), filename, is_dir=False)
+        if not uuid_map or str(uuid_map.uuid) != doc_uuid:
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
         assets_url = '/api/v2.1/seadoc/download-image/' + doc_uuid
         seadoc_access_token = gen_seadoc_access_token(doc_uuid, filename, request.user.username, permission='r',
                                                       default_title='')
@@ -1002,7 +1012,7 @@ class Wiki2DuplicatePageView(APIView):
         wiki.owner = repo_owner
 
         username = request.user.username
-        if not check_wiki_permission(wiki, username):
+        if check_wiki_permission(wiki, username) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -1391,6 +1401,7 @@ class Wiki2PublishView(APIView):
 
 
 class WikiSearch(APIView):
+    authentication_classes = (TokenAuthentication, SessionAuthentication)
     throttle_classes = (UserRateThrottle, )
 
     def post(self, request):
@@ -1413,8 +1424,14 @@ class WikiSearch(APIView):
             error_msg = 'search_wiki invalid.'
             return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
 
+        wiki = Wiki.objects.get(wiki_id=search_wiki)
+        if not wiki:
+            error_msg = "Wiki not found."
+            return api_error(status.HTTP_404_NOT_FOUND, error_msg)
+
         wiki_publish = Wiki2Publish.objects.filter(repo_id=search_wiki).first()
-        if not wiki_publish and not request.user.is_authenticated:
+        if not wiki_publish and (not request.user.is_authenticated or
+                                 not check_wiki_permission(wiki, request.user.username)):
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 

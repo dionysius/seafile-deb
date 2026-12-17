@@ -38,6 +38,7 @@ import (
 	"github.com/haiwen/seafile-server/fileserver/repomgr"
 	"github.com/haiwen/seafile-server/fileserver/utils"
 	log "github.com/sirupsen/logrus"
+	"golang.org/x/sys/unix"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -778,7 +779,7 @@ func doBlock(rsp http.ResponseWriter, r *http.Request, repo *repomgr.Repo, fileI
 		return nil
 	}
 
-	exists := blockmgr.Exists(repo.StoreID, blkID)
+	exists, _ := blockmgr.Exists(repo.StoreID, blkID)
 	if !exists {
 		rsp.WriteHeader(http.StatusBadRequest)
 		return nil
@@ -1239,7 +1240,7 @@ func doUpload(rsp http.ResponseWriter, r *http.Request, fsm *recvData, isAjax bo
 
 	relativePath := normalizeUTF8Path(r.FormValue("relative_path"))
 	if relativePath != "" {
-		if relativePath[0] == '/' || relativePath[0] == '\\' {
+		if relativePath[0] == '/' {
 			msg := "Invalid relative path"
 			return &appError{nil, msg, http.StatusBadRequest}
 		}
@@ -1266,11 +1267,8 @@ func doUpload(rsp http.ResponseWriter, r *http.Request, fsm *recvData, isAjax bo
 			return &appError{nil, msg, http.StatusBadRequest}
 		}
 
-		err := writeBlockDataToTmpFile(r, fsm, formFiles, repoID, newParentDir)
-		if err != nil {
-			msg := "Internal error.\n"
-			err := fmt.Errorf("failed to write block data to tmp file: %v", err)
-			return &appError{err, msg, http.StatusInternalServerError}
+		if appErr := writeBlockDataToTmpFile(r, fsm, formFiles, repoID, newParentDir); appErr != nil {
+			return appErr
 		}
 
 		if fsm.rend != fsm.fsize-1 {
@@ -1361,43 +1359,79 @@ func doUpload(rsp http.ResponseWriter, r *http.Request, fsm *recvData, isAjax bo
 }
 
 func writeBlockDataToTmpFile(r *http.Request, fsm *recvData, formFiles map[string][]*multipart.FileHeader,
-	repoID, parentDir string) error {
+	repoID, parentDir string) *appError {
 	httpTempDir := filepath.Join(absDataDir, "httptemp")
 
 	fileHeaders, ok := formFiles["file"]
 	if !ok {
 		err := fmt.Errorf("failed to get file from multipart form")
-		return err
+		return &appError{err, "No file in multipart form.\n", http.StatusBadRequest}
 	}
 
 	filename, err := getFileNameFromMimeHeader(r)
 	if err != nil {
-		return fmt.Errorf("failed to get filename from mime header: %w", err)
+		return &appError{err, "Invalid filename in mime header.\n", http.StatusBadRequest}
 	}
 
 	handler := fileHeaders[0]
 	file, err := handler.Open()
 	if err != nil {
 		err := fmt.Errorf("failed to open file for read: %v", err)
-		return err
+		return &appError{err, "Internal error.\n", http.StatusInternalServerError}
 	}
 	defer file.Close()
 
 	var f *os.File
 	filePath := filepath.Join("/", parentDir, filename)
 	tmpFile, err := repomgr.GetUploadTmpFile(repoID, filePath)
-	if err != nil || tmpFile == "" {
+	if err != nil {
+		err := fmt.Errorf("failed to get upload tmp file: %w", err)
+		return &appError{err, "Internal error.\n", http.StatusInternalServerError}
+	}
+	if tmpFile == "" {
+		if fsm.rstart != 0 {
+			return &appError{nil, "Upload offset is invalid.\n", http.StatusBadRequest}
+		}
+
 		tmpDir := filepath.Join(httpTempDir, "cluster-shared")
 		f, err = os.CreateTemp(tmpDir, filename)
 		if err != nil {
-			return err
+			return &appError{err, "Internal error.\n", http.StatusInternalServerError}
 		}
+
+		fileMtimeStr := normalizeUTF8Path(r.FormValue("file_mtime"))
+		var mtime int64
+		if fileMtimeStr != "" {
+			t, err := time.Parse(time.RFC3339, fileMtimeStr)
+			if err == nil {
+				mtime = t.Unix()
+			}
+		}
+		if mtime > 0 {
+			value := []byte(strconv.FormatInt(mtime, 10))
+			// There is no need to check whether setxattr succeeds, as some file systems may not support extended attributes.
+			unix.Setxattr(f.Name(), "user.seafile.file_mtime", value, 0)
+		}
+
 		repomgr.AddUploadTmpFile(repoID, filePath, f.Name())
 		tmpFile = f.Name()
 	} else {
-		f, err = os.OpenFile(tmpFile, os.O_WRONLY|os.O_CREATE, 0666)
+		f, err = os.OpenFile(tmpFile, os.O_WRONLY, 0666)
 		if err != nil {
-			return err
+			if errors.Is(err, os.ErrNotExist) {
+				log.Warnf("upload temp file %s doesn't exist, remove record from db", tmpFile)
+				repomgr.DelUploadTmpFile(repoID, filePath)
+			}
+			return &appError{err, "Internal error.\n", http.StatusInternalServerError}
+		}
+		fi, err := f.Stat()
+		if err != nil {
+			f.Close()
+			return &appError{err, "Internal error.\n", http.StatusInternalServerError}
+		}
+		if fsm.rstart != fi.Size() {
+			f.Close()
+			return &appError{nil, "Upload offset is invalid.\n", http.StatusBadRequest}
 		}
 	}
 
@@ -1409,11 +1443,11 @@ func writeBlockDataToTmpFile(r *http.Request, fsm *recvData, formFiles map[strin
 	defer f.Close()
 	_, err = f.Seek(fsm.rstart, 0)
 	if err != nil {
-		return err
+		return &appError{err, "Internal error.\n", http.StatusInternalServerError}
 	}
 	_, err = io.Copy(f, file)
 	if err != nil {
-		return err
+		return &appError{err, "Internal error.\n", http.StatusInternalServerError}
 	}
 
 	return nil
@@ -1619,7 +1653,7 @@ func genDirRecursive(repo *repomgr.Repo, toPath []string) (string, error) {
 }
 
 func clearTmpFile(fsm *recvData, parentDir string) {
-	if fsm.rstart >= 0 && fsm.rend == fsm.fsize-1 {
+	if fsm.rstart >= 0 && fsm.rend == fsm.fsize-1 && len(fsm.fileNames) > 0 {
 		filePath := filepath.Join("/", parentDir, fsm.fileNames[0])
 		tmpFile, err := repomgr.GetUploadTmpFile(fsm.repoID, filePath)
 		if err == nil && tmpFile != "" {
@@ -1993,8 +2027,17 @@ func formatJSONRet(nameList, idList []string, sizeList []int64) ([]byte, error) 
 }
 
 func getCanonPath(p string) string {
-	formatPath := strings.Replace(p, "\\", "/", -1)
-	return filepath.Join(formatPath)
+	parts := strings.FieldsFunc(p, func(c rune) bool {
+		return c == '/'
+	})
+	canon := strings.Join(parts, "/")
+	if canon == "" {
+		return "/"
+	}
+	if strings.HasPrefix(p, "/") {
+		return "/" + canon
+	}
+	return canon
 }
 
 var (
@@ -2222,14 +2265,10 @@ func updateBranch(repoID, originRepoID, newCommitID, oldCommitID, secondParentID
 	}
 
 	if secondParentID != "" {
-		if err := onBranchUpdated(repoID, secondParentID, false); err != nil {
-			return false, err
-		}
+		onBranchUpdated(repoID, secondParentID, false)
 	}
 
-	if err := onBranchUpdated(repoID, newCommitID, true); err != nil {
-		return false, err
-	}
+	onBranchUpdated(repoID, newCommitID, true)
 
 	return false, nil
 }
@@ -2237,7 +2276,7 @@ func updateBranch(repoID, originRepoID, newCommitID, oldCommitID, secondParentID
 func onBranchUpdated(repoID string, commitID string, updateRepoInfo bool) error {
 	if updateRepoInfo {
 		if err := repomgr.UpdateRepoInfo(repoID, commitID); err != nil {
-			return err
+			log.Warnf("failed to update repo info %s: %v", repoID, err)
 		}
 	}
 
@@ -2702,7 +2741,7 @@ func writeChunk(repoID string, input []byte, blkSize int64, cryptKey *seafileCry
 		}
 		checkSum := sha1.Sum(encoded)
 		blkID = hex.EncodeToString(checkSum[:])
-		if blockmgr.Exists(repoID, blkID) {
+		if exists, err := blockmgr.Exists(repoID, blkID); err == nil && exists {
 			return blkID, nil
 		}
 		reader := bytes.NewReader(encoded)
@@ -2714,7 +2753,7 @@ func writeChunk(repoID string, input []byte, blkSize int64, cryptKey *seafileCry
 	} else {
 		checkSum := sha1.Sum(input)
 		blkID = hex.EncodeToString(checkSum[:])
-		if blockmgr.Exists(repoID, blkID) {
+		if exists, err := blockmgr.Exists(repoID, blkID); err == nil && exists {
 			return blkID, nil
 		}
 		reader := bytes.NewReader(input)
@@ -3139,11 +3178,8 @@ func doUpdate(rsp http.ResponseWriter, r *http.Request, fsm *recvData, isAjax bo
 			return &appError{nil, msg, http.StatusBadRequest}
 		}
 
-		err := writeBlockDataToTmpFile(r, fsm, formFiles, repoID, parentDir)
-		if err != nil {
-			msg := "Internal error.\n"
-			err := fmt.Errorf("failed to write block data to tmp file: %v", err)
-			return &appError{err, msg, http.StatusInternalServerError}
+		if appErr := writeBlockDataToTmpFile(r, fsm, formFiles, repoID, parentDir); appErr != nil {
+			return appErr
 		}
 
 		if fsm.rend != fsm.fsize-1 {
@@ -3450,6 +3486,11 @@ func doUploadBlks(rsp http.ResponseWriter, r *http.Request, fsm *recvData) *appE
 		return &appError{nil, msg, http.StatusBadRequest}
 	}
 
+	if !isParentMatched(fsm.parentDir, parentDir) {
+		msg := "Parent dir doesn't match."
+		return &appError{nil, msg, http.StatusForbidden}
+	}
+
 	lastModifyStr := normalizeUTF8Path(r.FormValue("last_modify"))
 	var lastModify int64
 	if lastModifyStr != "" {
@@ -3630,7 +3671,7 @@ func indexExistedFileBlocks(repoID string, version int, blkIDs []string, fileSiz
 	}
 
 	for _, blkID := range blkIDs {
-		if !blockmgr.Exists(repoID, blkID) {
+		if exists, _ := blockmgr.Exists(repoID, blkID); !exists {
 			err := fmt.Errorf("failed to check block: %s", blkID)
 			return "", &appError{err, "", seafHTTPResBlockMissing}
 		}
@@ -3744,6 +3785,7 @@ func indexRawBlocks(repoID string, blockIDs []string, fileHeaders []*multipart.F
 			return err
 		}
 		_, err = buf.ReadFrom(f)
+		f.Close()
 		if err != nil {
 			err := fmt.Errorf("failed to read block: %v", err)
 			return err
@@ -3753,6 +3795,10 @@ func indexRawBlocks(repoID string, blockIDs []string, fileHeaders []*multipart.F
 		if blkID != blockIDs[i] {
 			err := fmt.Errorf("block id %s:%s doesn't match content", blkID, blockIDs[i])
 			return err
+		}
+
+		if exists, err := blockmgr.Exists(repoID, blkID); err == nil && exists {
+			continue
 		}
 
 		err = blockmgr.Write(repoID, blkID, &buf)

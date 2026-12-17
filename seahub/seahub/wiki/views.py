@@ -13,8 +13,10 @@ try:
 except ImportError:
     html = None
 from seaserv import seafile_api
+from django.conf import settings
 from django.urls import reverse
-from django.http import HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect
+from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils.translation import gettext as _
@@ -73,14 +75,14 @@ def format_markdown_file_content(slug, repo_id, file_path, token, file_response)
         if img_url_re.match(img_url) is not None:
             img_path = img_url[img_url.find('/file/')+5:img_url.find('?')]
             new_img_url = '%s/view-image-via-public-wiki/?slug=%s&path=%s' % (service_url, slug, img_path)
-            html_content = html_content.replace(img_url, new_img_url)
+            html_content = html_content.replace(img_url, escape(new_img_url))
         elif re.compile(r'^\.\./*|^\./').match(img_url):
             if img_url.startswith('../'):
                 img_path = os.path.join(os.path.dirname(os.path.dirname(file_path)), img_url[3:])
             else:
                 img_path = os.path.join(os.path.dirname(file_path), img_url[2:])
             new_img_url = '%s/view-image-via-public-wiki/?slug=%s&path=%s' % (service_url, slug, img_path)
-            html_content = html_content.replace(img_url, new_img_url)
+            html_content = html_content.replace(img_url, escape(new_img_url))
 
     # Replace <a> href to wiki mode
     a_labels = html_doc.xpath('//a')  # Get all <a> labels
@@ -93,15 +95,15 @@ def format_markdown_file_content(slug, repo_id, file_path, token, file_response)
             path = old_href[old_href.find('/file/') + 5:].strip('/')
             if md_url_re.match(old_href) is not None:
                 new_href = '%s/published/%s/%s' % (service_url, slug, path)
-                html_content = html_content.replace(old_href, new_href)
+                html_content = html_content.replace(old_href, escape(new_href))
             else:
                 new_href = '%s/d/%s/files/?p=%s&dl=1' % (service_url, token, path)
-                html_content = html_content.replace(old_href, new_href)
+                html_content = html_content.replace(old_href, escape(new_href))
         elif dir_url_re.match(old_href) is not None:
             url_path = dir_url_re.match(old_href).groups()[0].strip('/')
             path = url_path[url_path.find('/'):].strip('/')
             new_href = '%s/published/%s/%s' % (service_url, slug, path)
-            html_content = html_content.replace(old_href, new_href)
+            html_content = html_content.replace(old_href, escape(new_href))
 
     # Get markdown outlines and format <h> labels
     outlines = list()
@@ -109,15 +111,15 @@ def format_markdown_file_content(slug, repo_id, file_path, token, file_response)
     for p in html_content.split('\n'):
         if p.startswith('<h1>') and p.endswith('</h1>'):
             h1_head_content = p.replace('<h1>', '', 1).replace('</h1>', '', 1)
-            head = p.replace('<h1>', '<h1 id="user-content-%s">' % p.replace('<h1>', '', 1).replace('</h1>', '', 1), 1)
+            head = p.replace('<h1>', '<h1 id="user-content-%s">' % escape(p.replace('<h1>', '', 1).replace('</h1>', '', 1)), 1)
             html_content = html_content.replace(p, head)
         elif p.startswith('<h2>') and p.endswith('</h2>'):
-            head = p.replace('<h2>', '<h2 id="user-content-%s">' % p.replace('<h2>', '', 1).replace('</h2>', '', 1), 1)
+            head = p.replace('<h2>', '<h2 id="user-content-%s">' % escape(p.replace('<h2>', '', 1).replace('</h2>', '', 1)), 1)
             html_content = html_content.replace(p, head)
             outline = '<div class="outline-h2">' + p.replace('<h2>', '', 1).replace('</h2>', '', 1) + '</div>'
             outlines.append(mark_safe(outline))
         elif p.startswith('<h3>') and p.endswith('</h3>'):
-            head = p.replace('<h3>', '<h3 id="user-content-%s">' % p.replace('<h3>', '', 1).replace('</h3>', '', 1), 1)
+            head = p.replace('<h3>', '<h3 id="user-content-%s">' % escape(p.replace('<h3>', '', 1).replace('</h3>', '', 1)), 1)
             html_content = html_content.replace(p, head)
             outline = '<div class="outline-h3">' + p.replace('<h3>', '', 1).replace('</h3>', '', 1) + '</div>'
             outlines.append(mark_safe(outline))
@@ -130,6 +132,9 @@ def format_markdown_file_content(slug, repo_id, file_path, token, file_response)
 def slug(request, slug, file_path="home.md"):
     """Show wiki page.
     """
+    if not settings.ENABLE_WIKI:
+        raise Http404
+
     # get wiki object or 404
     wiki = get_object_or_404(Wiki, slug=slug)
     file_path = "/" + file_path
