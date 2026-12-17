@@ -17,14 +17,28 @@ defaults:
 
 jobs:
   check:
+    name: ${{ matrix.branch }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # series: the versions a maintenance branch follows, main takes any
+        include:
+          - branch: main
+            series: ''
+          - branch: 13.x
+            series: '13.'
     steps:
       - uses: actions/checkout@v6
 
       - name: Find the newest version tagged in all components
         id: find
+        env:
+          BRANCH: ${{ matrix.branch }}
+          SERIES: ${{ matrix.series }}
         run: |
-          packaged=$(sed -n '1s/^[^(]*(\(.*\)-[^-)]*).*/\1/p' debian/changelog)
+          git fetch --depth=1 origin "$BRANCH"
+          packaged=$(git show FETCH_HEAD:debian/changelog | sed -n '1s/^[^(]*(\(.*\)-[^-)]*).*/\1/p')
           # repositories whose debian/watch pattern matches -server tags
           repos=$(awk '$1 ~ /^https:/ {url = $1} $1 ~ /^\(.*-server/ {sub("/tags$", "", url); print url}' debian/watch)
           if [ -z "$packaged" ] || [ -z "$repos" ]; then
@@ -37,7 +51,7 @@ jobs:
             tags+=$(git ls-remote --tags --refs "$repo" 'v*-server')$'\n'
           done
           complete=$(sed -nE 's#.*refs/tags/v([0-9.]+)-server$#\1#p' <<<"$tags" | sort | uniq -c |
-            awk -v n="$(wc -l <<<"$repos")" '$1 == n {print $2}')
+            awk -v n="$(wc -l <<<"$repos")" -v s="$SERIES" '$1 == n && substr($2, 1, length(s)) == s {print $2}')
           # at least the packaged version is always there, unless the tag scheme changed
           [ -n "$complete" ] || { echo "::error::no version is tagged in all components"; exit 1; }
 
