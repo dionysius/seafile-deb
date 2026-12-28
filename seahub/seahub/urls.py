@@ -116,7 +116,8 @@ from seahub.api2.endpoints.public_repos_search import PublishedRepoSearchView
 from seahub.api2.endpoints.recent_added_files import RecentAddedFilesView
 from seahub.api2.endpoints.repo_api_tokens import RepoAPITokensView, RepoAPITokenView, RepoNotificationJwtTokenView
 from seahub.api2.endpoints.via_repo_token import ViaRepoDirView, ViaRepoUploadLinkView, RepoInfoView, \
-    ViaRepoDownloadLinkView, ViaRepoBatchMove, ViaRepoBatchCopy, ViaRepoBatchDelete, ViaRepoTokenFile, \
+    ViaRepoDownloadLinkView, ViaRepoSdocToMarkdownView, ViaRepoBatchMove, ViaRepoBatchCopy, \
+    ViaRepoBatchDelete, ViaRepoTokenFile, \
     ViaRepoMoveDir, ViaRepoMetadataRecords, \
     ViaRepoMetadataViews, ViaRepoMetadataTags, ViaRepoMetadataViewsDuplicateView, ViaRepoMetadataViewsMoveView, \
     ViaRepoMetadataTagsStatusManage, ViaRepoMetadataViewsDetailView, ViaRepoMetadataTagsLinks, ViaRepoMetadataFileTags, \
@@ -160,7 +161,7 @@ from seahub.api2.endpoints.admin.users import AdminUsers, AdminUser, AdminUserRe
     AdminUserSharedFolders, AdminUserSharedRepos
 from seahub.api2.endpoints.admin.device_trusted_ip import AdminDeviceTrustedIP
 from seahub.api2.endpoints.admin.libraries import AdminLibraries, AdminLibrary, \
-        AdminSearchLibrary
+        AdminSearchLibrary, AdminLibraryArchive
 from seahub.api2.endpoints.admin.wikis import AdminWikis
 from seahub.api2.endpoints.admin.library_dirents import AdminLibraryDirents, AdminLibraryDirent
 from seahub.api2.endpoints.admin.system_library import AdminSystemLibrary, \
@@ -327,7 +328,6 @@ urlpatterns = [
     path('invitations/', react_fake_view, name="invitations"),
 
     re_path(r'^ajax/repo/(?P<repo_id>[-0-9a-f]{36})/history/changes/$', repo_history_changes, name='repo_history_changes'),
-    re_path(r'^ajax/u/d/(?P<token>[-0-9a-f]+)/upload/$', get_file_upload_url_ul, name='get_file_upload_url_ul'),
     path('ajax/upload-file-done/', upload_file_done, name='upload_file_done'),
 
     re_path(r'^_templates/(?P<template>.*)$', underscore_template, name="underscore_template"),
@@ -518,6 +518,8 @@ urlpatterns = [
     re_path(r'^api/v2.1/via-repo-token/dir/$', ViaRepoDirView.as_view(), name='via-repo-dir'),
     re_path(r'^api/v2.1/via-repo-token/upload-link/$', ViaRepoUploadLinkView.as_view(), name='via-upload-link'),
     re_path(r'^api/v2.1/via-repo-token/download-link/$', ViaRepoDownloadLinkView.as_view(), name='via-download-link'),
+    re_path(r'^api/v2.1/via-repo-token/sdoc-to-markdown/$',
+            ViaRepoSdocToMarkdownView.as_view(), name='via-sdoc-to-markdown'),
     re_path(r'^api/v2.1/via-repo-token/repo-info/$', RepoInfoView.as_view(), name='via-fetch-repo'),
     re_path(r'^api/v2.1/via-repo-token/search-files/$', ViaRepoSearchFilesView.as_view(), name='via-repo-token-search-files'),
     re_path(r'^api/v2.1/via-repo-token/sync-batch-move-item/$', ViaRepoBatchMove.as_view(), name='via-repo-token-move'),
@@ -730,6 +732,7 @@ urlpatterns = [
     re_path(r'^api/v2.1/admin/libraries/$', AdminLibraries.as_view(), name='api-v2.1-admin-libraries'),
     re_path(r'^api/v2.1/admin/search-library/$', AdminSearchLibrary.as_view(), name='api-v2.1-admin-search-library'),
     re_path(r'^api/v2.1/admin/libraries/(?P<repo_id>[-0-9a-f]{36})/$', AdminLibrary.as_view(), name='api-v2.1-admin-library'),
+    re_path(r'^api/v2.1/admin/libraries/(?P<repo_id>[-0-9a-f]{36})/archive/$', AdminLibraryArchive.as_view(), name='api-v2.1-admin-library-archive'),
     re_path(r'^api/v2.1/admin/libraries/(?P<repo_id>[-0-9a-f]{36})/history-limit/$', AdminLibraryHistoryLimit.as_view(), name="api-v2.1-admin-library-history-limit"),
     re_path(r'^api/v2.1/admin/libraries/(?P<repo_id>[-0-9a-f]{36})/history/$', AdminLibraryHistory.as_view(), name='api-v2.1-admin-library-history'),
     re_path(r'^api/v2.1/admin/libraries/(?P<repo_id>[-0-9a-f]{36})/commits/(?P<commit_id>[0-9a-f]{40})/dir/$', AdminLibraryCommitDir.as_view(), name='api-v2.1-admin-library-commit-dir'),

@@ -167,8 +167,7 @@ See https://github.com/mar10/wsgidav for additional information.
     parser.add_argument(
         "--auth",
         choices=("anonymous", "nt", "pam-login"),
-        help="quick configuration of a domain controller when no config file "
-        "is used",
+        help="quick configuration of a domain controller when no config file is used",
     )
     parser.add_argument(
         "--server",
@@ -247,8 +246,9 @@ See https://github.com/mar10/wsgidav for additional information.
 
     if args.version:
         if args.verbose >= 4:
-            version_info = "WsgiDAV/{} Python/{}({} bit) {}".format(
+            version_info = "WsgiDAV/{} {}/{}({} bit) {}".format(
                 __version__,
+                platform.python_implementation(),
                 util.PYTHON_VERSION,
                 "64" if sys.maxsize > 2**32 else "32",
                 platform.platform(aliased=True),
@@ -312,8 +312,7 @@ def _loadSeafileSettings(config):
         if cp.has_option(section_name, 'timeout'):
             timeout = cp.get(section_name, 'timeout')
         if cp.has_option(section_name, 'show_repo_id'):
-            if cp.get(section_name, 'show_repo_id').lower() == 'true':
-                show_repo_id = True
+            show_repo_id = cp.get(section_name, 'show_repo_id').lower() == 'true'
 
     # Setup provider mapping for Seafile. E.g. /seafdav -> seafile provider.
     provider_mapping = {}

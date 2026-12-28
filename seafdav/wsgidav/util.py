@@ -5,12 +5,14 @@
 """
 Miscellaneous support functions for WsgiDAV.
 """
+
 import base64
 import calendar
 import collections.abc
 import logging
 import mimetypes
 import os
+import posixpath
 import re
 import stat
 import sys
@@ -20,7 +22,7 @@ from copy import deepcopy
 from email.utils import formatdate, parsedate
 from hashlib import md5
 from pprint import pformat
-from typing import Iterable, Optional, Tuple
+from typing import Dict, Iterable, Optional, Tuple
 from urllib.parse import quote
 
 from wsgidav import __version__
@@ -36,7 +38,13 @@ from wsgidav.dav_error import (
     as_DAVError,
     get_http_status_string,
 )
-from wsgidav.xml_tools import etree, is_etree_element, make_sub_element, xml_to_bytes
+from wsgidav.xml_tools import (
+    etree,
+    is_etree_element,
+    make_sub_element,
+    use_lxml,
+    xml_to_bytes,
+)
 
 __docformat__ = "reStructuredText"
 
@@ -707,6 +715,28 @@ def pop_path(path):
     return (first, "/" + rest)
 
 
+def normalize_path(path):
+    """Return the canonical URL path used for routing and authorization."""
+    parts = []
+    for part in path.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if parts:
+                parts.pop()
+            else:
+                raise DAVError(
+                    HTTP_BAD_REQUEST, f"Path escapes application root: {path}"
+                )
+        else:
+            parts.append(part)
+
+    normalized = posixpath.join("/", *parts)
+    if path.endswith("/") and normalized != "/":
+        normalized += "/"
+    return normalized
+
+
 def pop_path2(path):
     """Return '/a/b/c' -> ('a', 'b', '/c')."""
     if path in ("", "/"):
@@ -827,7 +857,6 @@ def fix_path(path, root, *, expand_vars=True, must_exist=True, allow_none=True):
     Convert path to absolute if required, expand leading '~' as user home dir,
     expand %VAR%, $Var, ...
     """
-    # org_path = path
     if path in (None, ""):
         if allow_none:
             return None
@@ -843,6 +872,9 @@ def fix_path(path, root, *, expand_vars=True, must_exist=True, allow_none=True):
                 root = os.path.dirname(config_file)
             else:
                 root = os.getcwd()
+        # NOTE:
+        # Changed in version 3.13: On Windows, `os.path.isabs` returns False
+        # if the given path starts with exactly one (back)slash.
         path = os.path.abspath(os.path.join(root, path))
 
     if expand_vars:
@@ -851,8 +883,6 @@ def fix_path(path, root, *, expand_vars=True, must_exist=True, allow_none=True):
     if must_exist and not os.path.exists(path):
         raise ValueError(f"Invalid path: {path!r}")
 
-    # if org_path != path:
-    #     print(f"fix_path({org_path}) => {path}")
     return path
 
 
@@ -960,6 +990,7 @@ def fail(
     src_exception=None,
     err_condition=None,
     add_headers=None,
+    add_body=True,
 ):
     """Wrapper to raise (and log) DAVError."""
     if isinstance(value, Exception):
@@ -971,6 +1002,7 @@ def fail(
             src_exception=src_exception,
             err_condition=err_condition,
             add_headers=add_headers,
+            add_body=add_body,
         )
     _logger.debug(f"Raising DAVError {e.get_user_info()}")
     raise e
@@ -1179,7 +1211,12 @@ def parse_xml_body(environ, *, allow_empty=False):
             raise DAVError(HTTP_BAD_REQUEST, "Body must not be empty.")
 
     try:
-        rootEL = etree.fromstring(requestbody)
+        if use_lxml:
+            rootEL = etree.XML(
+                requestbody, parser=etree.XMLParser(resolve_entities=False)
+            )
+        else:
+            rootEL = etree.fromstring(requestbody)
     except Exception as e:
         raise DAVError(
             HTTP_BAD_REQUEST, "Invalid XML format.", src_exception=e
@@ -1217,7 +1254,7 @@ def send_redirect_response(environ, start_response, *, location):
         [
             ("Content-Length", "0"),
             ("Date", get_rfc1123_time()),
-            ("Location", location),
+            ("Location", quote(location)),
         ],
     )
     return [b""]
@@ -1247,7 +1284,7 @@ def send_status_response(
 
     if e in (HTTP_OK, HTTP_CREATED):
         e = DAVError(e)
-    assert isinstance(e, DAVError)
+    assert isinstance(e, DAVError), e
 
     content_type, body = e.get_response_page()
     if is_head:
@@ -1691,11 +1728,19 @@ def parse_if_header_dict(environ):
                 if listitem.upper() != "NOT":
                     if listitem.startswith("["):
                         listTagContents.append(
-                            (testflag, "entity", listitem.strip('"[]'))
+                            (
+                                testflag,
+                                "entity",
+                                listitem.strip('"[]'),
+                            )
                         )
                     else:
                         listTagContents.append(
-                            (testflag, "locktoken", listitem.strip("<>"))
+                            (
+                                testflag,
+                                "locktoken",
+                                listitem.strip("<>"),
+                            )
                         )
                         ifLockList.append(listitem.strip("<>"))
                 testflag = listitem.upper() != "NOT"
@@ -1764,16 +1809,19 @@ _MIME_TYPES = {
 }
 
 
-def guess_mime_type(url):
+def guess_mime_type(url: str, options: Optional[Dict] = None) -> str:
     """Use the mimetypes module to lookup the type for an extension.
 
     This function also adds some extensions required for HTML5
     """
     (mimetype, _mimeencoding) = mimetypes.guess_type(url)
+    default_charset = options.get("default_charset") if options else None
     if not mimetype:
         ext = os.path.splitext(url)[1]
         mimetype = _MIME_TYPES.get(ext)
         _logger.debug(f"mimetype({url}): {mimetype}")
     if not mimetype:
         mimetype = "application/octet-stream"
+    if mimetype.startswith("text/") and default_charset:
+        mimetype += f"; charset={default_charset}"
     return mimetype

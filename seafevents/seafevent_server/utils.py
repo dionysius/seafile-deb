@@ -13,6 +13,7 @@ import posixpath
 import random
 import hashlib
 import requests
+import tempfile
 
 from sqlalchemy import desc, select, text
 
@@ -30,11 +31,11 @@ from seafevents.utils.migration_repo import migrate_repo, remove_repo_objs
 from seaserv import get_org_id_by_repo_id, seafile_api, get_commit
 from seafobj import CommitDiffer, commit_mgr, fs_mgr
 from seafobj.exceptions import GetObjectError
+from seafobj.objstore_factory import objstore_factory
 from seafevents.wiki.utils import gen_file_upload_url
 
 logger = logging.getLogger('seafevents')
 
-WIKI_FILE_TMP_DIR = '/tmp'
 SYS_DIR_PATHS = ['images']
 
 
@@ -447,13 +448,6 @@ def export_org_event_log_to_excel(session, start_time, end_time, log_type, task_
 
 
 def save_wiki_config(repo_id, username, wiki_config):
-    dir_id = seafile_api.get_dir_id_by_path(repo_id, WIKI_CONFIG_PATH)
-    if not dir_id:
-        seafile_api.mkdir_with_parents(repo_id, '/', WIKI_CONFIG_PATH, username)
-    tmp_content_path = posixpath.join(WIKI_FILE_TMP_DIR, WIKI_CONFIG_FILE_NAME)
-    with open(tmp_content_path, 'wb') as f:
-        f.write(wiki_config.encode())
-
     obj_id = json.dumps({'parent_dir': WIKI_CONFIG_PATH})
 
     dir_id = seafile_api.get_dir_id_by_path(repo_id, WIKI_CONFIG_PATH)
@@ -476,7 +470,6 @@ def save_wiki_config(repo_id, username, wiki_config):
     resp = requests.post(upload_link, files=files, data=data)
     if not resp.ok:
         raise Exception(resp.text)
-    os.remove(tmp_content_path)
 
 
 def get_file_content_by_obj_id(repo_id, obj_id):
@@ -503,12 +496,12 @@ def create_new_wiki_doc_by_old_wiki_path(page_name, file_parent_dir, new_repo_id
     if old_wiki_path_is_dir:
         seafile_api.post_empty_file(new_repo_id, parent_dir, sdoc_filename, modifier)
     else:
-        tmp_content_path = posixpath.join(WIKI_FILE_TMP_DIR, sdoc_filename)
-        with open(tmp_content_path, 'wb') as f:
-            f.write(file_content.encode())
+        with tempfile.TemporaryDirectory(prefix='wiki-convert-') as tmp_dir:
+            tmp_content_path = os.path.join(tmp_dir, 'content.sdoc')
+            with open(tmp_content_path, 'wb') as f:
+                f.write(file_content.encode())
 
-        seafile_api.post_file(new_repo_id, tmp_content_path, parent_dir, sdoc_filename, modifier)
-        os.remove(tmp_content_path)
+            seafile_api.post_file(new_repo_id, tmp_content_path, parent_dir, sdoc_filename, modifier)
 
     values = []
     file_is_dir = 0
@@ -556,12 +549,28 @@ def normalize_path(path):
 
 
 def create_fileuuidmap_by_uuid(db_session_class, values):
+    if not values:
+        return
+    sql = text("""
+        INSERT INTO tags_fileuuidmap (
+            uuid, repo_id, repo_id_parent_path_md5, parent_path, filename, is_dir
+        ) VALUES (
+            :uuid, :repo_id, :repo_id_parent_path_md5, :parent_path, :filename, :is_dir
+        )
+    """)
+    params = [
+        {
+            'uuid': uuid_val,
+            'repo_id': repo_id,
+            'repo_id_parent_path_md5': repo_id_parent_path_md5,
+            'parent_path': parent_path,
+            'filename': filename,
+            'is_dir': is_dir,
+        }
+        for uuid_val, repo_id, repo_id_parent_path_md5, parent_path, filename, is_dir in values
+    ]
     with db_session_class() as session:
-        sql = """INSERT INTO tags_fileuuidmap (uuid, repo_id, repo_id_parent_path_md5, parent_path, filename, is_dir)
-                                     VALUES %s""" % ', '.join(
-            ["('%s', '%s', '%s', '%s', '%s', %s)" % value for value in values])
-
-        session.execute(text(sql))
+        session.execute(sql, params)
         session.commit()
 
 
@@ -742,6 +751,21 @@ def send_archive_notification(seahub_db_session_class, seafile_db_session_class,
 
 
 def do_archive(seahub_db_session_class, seafile_db_session_class, repo_id, orig_storage_id, dest_storage_id, op_type, task_id, username):
+    # A delayed request can reach the queue after a prior job has finished.
+    # Check the source before changing any state or entering the rollback path.
+    repo = seafile_api.get_repo(repo_id)
+    if not repo:
+        raise ValueError('Library no longer exists.')
+    current_storage_id = repo.storage_id or next(
+        (backend['storage_id'] for backend in objstore_factory.seafile_cfg.multi_backend_cfg
+         if backend.get('is_default')), None)
+    if current_storage_id != orig_storage_id:
+        raise ValueError('Library storage changed before the archive task started.')
+
+    # Recheck after queueing, before any state changes or rollback can occur.
+    if op_type == 'archive' and repo.status != REPO_STATUS_NORMAL:
+        raise ValueError('Only writable libraries can be archived.')
+
     # Determine rollback status (what to restore if failed)
     # archive: was NULL -> if failed, restore to NULL
     # unarchive: was 'archived' -> if failed, restore to 'archived'

@@ -825,6 +825,9 @@ write_file_range_cb (struct bufferevent *bev, void *ctx)
     }
 
 next:
+    if (data->blk_idx >= data->file->n_blocks) {
+        goto err;
+    }
     blk_id = data->file->blk_sha1s[data->blk_idx];
 
     if (!data->handle) {
@@ -1291,6 +1294,15 @@ access_zip_cb (evhtp_request_t *req, void *arg)
         goto out;
     }
 
+    if (!zip_download_mgr_is_zip_finished (seaf->zip_download_mgr, token)) {
+        g_object_get (info, "repo_id", &repo_id, NULL);
+        seaf_warning ("Zip task is not finished for %s in repo %.8s, token:[%s].\n",
+                      filename, repo_id, token);
+        error = "Zip task is not finished\n";
+        error_code = EVHTP_RES_BADREQ;
+        goto out;
+    }
+
     zip_file_path = zip_download_mgr_get_zip_file_path (seaf->zip_download_mgr, token);
     if (!zip_file_path) {
         g_object_get (info, "repo_id", &repo_id, NULL);
@@ -1453,6 +1465,11 @@ access_cb(evhtp_request_t *req, void *arg)
 
     // The filename is url-encoded.
     dec_filename = g_uri_unescape_string(filename, NULL);
+    if (!dec_filename) {
+        error = "Invalid filename";
+        error_code = EVHTP_RES_BADREQ;
+        goto on_error;
+    }
 
     webaccess = seaf_web_at_manager_query_access_token (seaf->web_at_mgr, token);
     if (!webaccess) {
@@ -1582,6 +1599,10 @@ access_v2_cb(evhtp_request_t *req, void *arg)
         goto out;
     }
     dec_path = g_uri_unescape_string(path, NULL);
+    if (!dec_path) {
+        error_str = "Invalid path\n";
+        goto out;
+    }
     rpath = format_dir_path (dec_path);
     filename = g_path_get_basename (rpath);
 

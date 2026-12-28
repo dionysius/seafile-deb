@@ -2,13 +2,14 @@
 # Licensed under the MIT license:
 # http://www.opensource.org/licenses/mit-license.php
 """
-    Functional test suite for WsgiDAV.
+Functional test suite for WsgiDAV.
 
-    This test suite uses davclient to generate WebDAV requests.
+This test suite uses davclient to generate WebDAV requests.
 
-    See http://chandlerproject.org/Projects/Davclient
-        http://svn.osafoundation.org/tools/davclient/trunk/src/davclient/davclient.py
+See http://chandlerproject.org/Projects/Davclient
+    http://svn.osafoundation.org/tools/davclient/trunk/src/davclient/davclient.py
 """
+
 import os
 import time
 import unittest
@@ -116,6 +117,7 @@ class WsgiDAVServerThread(Thread):
             },
             "property_manager": True,  # True: use property_manager.PropertyManager
             "lock_storage": True,  # True: use LockManager(lock_storage.LockStorageDict)
+            "honor_mtime_header": True,  # True: set mtime according to x-oc-mtime
         }
 
         if withAuthentication:
@@ -205,6 +207,42 @@ class ServerTest(unittest.TestCase):
         client.set_basic_auth("tester", "secret")
         client.put("/file_auth.txt", b"foo")
         client.check_response((201, 204))  # Created or No Content when file existed
+
+    def testMkcolWithMtime(self):
+        client = self.client
+        client.delete("/test/")
+        client.mkcol("/test/", headers={"x-oc-mtime": "1735660800"})
+        client.check_response(201)
+
+        stat = os.stat(os.path.join(gettempdir(), "wsgidav-test", "test"))
+        assert int(stat.st_mtime) == 1735660800
+
+    def testMkcolWithInvalidMtime(self):
+        client = self.client
+        client.delete("/test/")
+        client.mkcol("/test/", headers={"x-oc-mtime": "nonsense"})
+        client.check_response(400)
+
+    def testPutWithMtime(self):
+        client = self.client
+        data1 = b"this is a file\nwith two lines"
+        client.delete("/test/")
+        client.mkcol("/test/")
+        client.check_response(201)
+        client.put("/test/file1.txt", data1, headers={"x-oc-mtime": "1735660800"})
+        client.check_response(201)
+
+        stat = os.stat(os.path.join(gettempdir(), "wsgidav-test", "test", "file1.txt"))
+        assert int(stat.st_mtime) == 1735660800
+
+    def testPutWithInvalidMtime(self):
+        client = self.client
+        data1 = b"this is a file\nwith two lines"
+        client.delete("/test/")
+        client.mkcol("/test/")
+        client.check_response(201)
+        client.put("/test/file1.txt", data1, headers={"x-oc-mtime": "nonsense"})
+        client.check_response(400)
 
     def testGetPut(self):
         """Read and write file contents."""
@@ -534,6 +572,16 @@ class ServerTest(unittest.TestCase):
         client2.delete("/test/a/b")
         #        print client2.response.body
         client2.check_multi_status_response(423)
+
+    def testHEADReturnsNoBody(self):
+        client = self.client
+        client.head("nonexistent.txt", check_body=True)
+        client.check_response(404)
+
+        data1 = b"this is a file\nwith two lines"
+        client.put("file1.txt", data1)
+        client.head("file1.txt", check_body=True)
+        client.check_response(200)
 
 
 # ========================================================================

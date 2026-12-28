@@ -1,5 +1,6 @@
 import hashlib
 import base64
+import pickle
 import seahub.settings as seahub_settings
 from seaserv import ccnet_api as api
 from wsgidav.dc.seaf_utils import multi_tenancy_enabled
@@ -126,17 +127,54 @@ class SeafileDomainController(BaseDomainController):
             return False
 
         if multi_tenancy_enabled():
+
+            org_id = None
             try:
                 orgs = api.get_orgs_by_user(ccnet_email)
                 if orgs:
-                    environ['seafile.org_id'] = orgs[0].org_id
-            except Exception:
-                _logger.exception('get_orgs_by_user')
-                pass
+                    org_id = orgs[0].org_id
+            except Exception as e:
+                _logger.exception(e)
+                return False
+
+            if org_id is not None:
+                if not self._is_org_active(org_id):
+                    _logger.warning('User %s in org %s is deactivated', username, org_id)
+                    return False
+
+                environ['seafile.org_id'] = org_id
 
         environ["http_authenticator.username"] = ccnet_email
 
         return True
+
+    def _is_org_active(self, org_id):
+        """Return False only when the org is known to be deactivated.
+
+        Orgs without a row in organizations_orgsettings are active, which is
+        the same rule seahub's OrgSettings.get_is_active_by_org applies.
+        """
+        if not self.session_cls:
+            return True
+
+        session = None
+        try:
+            session = self.session_cls()
+            orgsettings = seahub_db.Base.classes.organizations_orgsettings
+            is_active = session.query(orgsettings.is_active).filter(
+                orgsettings.org_id == org_id
+            ).scalar()
+        except Exception as e:
+            _logger.exception('Failed to check status of org %s: %s', org_id, e)
+            return False
+        finally:
+            if session:
+                session.close()
+
+        if is_active is None:
+            return True
+
+        return bool(is_active)
 
 
 def validate_secret(session, ccnet_email, password):
@@ -192,20 +230,14 @@ def enableTwoFactorAuth(session, email):
     if hasattr(seahub_settings, 'ENABLE_SETTINGS_VIA_WEB'):
         enable_settings_via_web = seahub_settings.ENABLE_SETTINGS_VIA_WEB
 
-    global_two_factor_auth = False
+    global_two_factor_auth = getattr(seahub_settings, 'ENABLE_TWO_FACTOR_AUTH', False)
     if enable_settings_via_web:
         constance_config = seahub_db.Base.classes.constance_config
         q = session.query(constance_config.value) \
                    .filter(constance_config.constance_key == 'ENABLE_TWO_FACTOR_AUTH')
         res = q.first()
-        if res:
-            if res[0] == 'gAJLAS4=':
-                global_two_factor_auth = True
-            else:
-                return False
-
-    elif hasattr(seahub_settings, 'ENABLE_TWO_FACTOR_AUTH'):
-        global_two_factor_auth = seahub_settings.ENABLE_TWO_FACTOR_AUTH
+        if res and res[0] is not None:
+            global_two_factor_auth = pickle.loads(base64.b64decode(res[0]))
 
     if global_two_factor_auth:
 

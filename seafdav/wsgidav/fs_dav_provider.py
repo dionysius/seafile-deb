@@ -14,6 +14,7 @@ This provider creates instances of :class:`~wsgidav.fs_dav_provider.FileResource
 and :class:`~wsgidav.fs_dav_provider.FolderResource` to represent files and
 directories respectively.
 """
+
 import os
 import shutil
 import stat
@@ -53,7 +54,8 @@ class FileResource(DAVNonCollection):
         return self.file_stat[stat.ST_SIZE]
 
     def get_content_type(self):
-        return util.guess_mime_type(self.path)
+        config = self.environ["wsgidav.config"]
+        return util.guess_mime_type(self.path, config)
 
     def get_creation_date(self):
         return self.file_stat[stat.ST_CTIME]
@@ -162,7 +164,12 @@ class FileResource(DAVNonCollection):
     def set_last_modified(self, dest_path, time_stamp, *, dry_run):
         """Set last modified time for destPath to timeStamp on epoch-format"""
         # Translate time from RFC 1123 to seconds since epoch format
-        secs = util.parse_time_string(time_stamp)
+        secs = (
+            time_stamp
+            if isinstance(time_stamp, int)
+            else util.parse_time_string(time_stamp)
+        )
+        assert isinstance(secs, int)
         if not dry_run:
             os.utime(self._file_path, (secs, secs))
         return True
@@ -234,9 +241,9 @@ class FolderResource(DAVCollection):
             assert util.is_str(name)
             # Skip non files (links and mount points)
             fp = os.path.join(self._file_path, name)
-            # if not self.provider.fs_opts.get("follow_symlinks") and os.path.islink(fp):
-            #     _logger.info(f"Skipping symlink {fp!r}")
-            #     continue
+            if not self.provider.fs_opts.get("follow_symlinks") and os.path.islink(fp):
+                _logger.info(f"Skipping symlink {fp!r}")
+                continue
             if not os.path.isdir(fp) and not os.path.isfile(fp):
                 _logger.info(f"Skipping non-file {fp!r}")
                 continue
@@ -251,20 +258,9 @@ class FolderResource(DAVCollection):
         See DAVCollection.get_member()
         """
         assert util.is_str(name), f"{name!r}"
-        fp = os.path.join(self._file_path, util.to_str(name))
-        # name = name.encode("utf8")
-        path = util.join_uri(self.path, name)
-        res = None
-        # if not self.provider.fs_opts.get("follow_symlinks") and os.path.islink(fp):
-        #     _logger.info(f"Skipping symlink {path}")
-        # elif
-        if os.path.isdir(fp):
-            res = FolderResource(path, self.environ, fp)
-        elif os.path.isfile(fp):
-            res = FileResource(path, self.environ, fp)
-        else:
-            _logger.debug(f"Skipping non-file {path}")
-        return res
+        return self.provider.get_resource_inst(
+            util.join_uri(self.path, name), self.environ
+        )
 
     # --- Read / write -------------------------------------------------------
 
@@ -364,7 +360,12 @@ class FolderResource(DAVCollection):
     def set_last_modified(self, dest_path, time_stamp, *, dry_run):
         """Set last modified time for destPath to timeStamp on epoch-format"""
         # Translate time from RFC 1123 to seconds since epoch format
-        secs = util.parse_time_string(time_stamp)
+        secs = (
+            time_stamp
+            if isinstance(time_stamp, int)
+            else util.parse_time_string(time_stamp)
+        )
+        assert isinstance(secs, int)
         if not dry_run:
             os.utime(self._file_path, (secs, secs))
         return True
@@ -393,6 +394,7 @@ class FilesystemProvider(DAVProvider):
         super().__init__()
 
         self.root_folder_path = root_folder
+        self.root_folder_path_real = os.path.realpath(root_folder)
         self.readonly = readonly
         if fs_opts is None:
             _logger.warning(f"{self}: no `fs_opts` parameter passed to constructor.")
@@ -406,6 +408,13 @@ class FilesystemProvider(DAVProvider):
     def __repr__(self):
         rw = "Read-Only" if self.readonly else "Read-Write"
         return f"{self.__class__.__name__} for path {self.root_folder_path!r} ({rw})"
+
+    @staticmethod
+    def _is_equal_or_child_path(root_path, file_path):
+        try:
+            return os.path.commonpath([root_path, file_path]) == root_path
+        except ValueError:
+            return False
 
     def _resolve_shadow_path(self, path: str, environ: dict, file_path):
         """File not found: See if there is a shadow configured."""
@@ -445,10 +454,18 @@ class FilesystemProvider(DAVProvider):
         # Try alternative URL if not found (or even override target):
         is_shadow, file_path = self._resolve_shadow_path(path, environ, file_path)
 
-        if not file_path.startswith(root_path) and not is_shadow:
-            raise RuntimeError(
-                f"Security exception: tried to access file outside root: {file_path}"
-            )
+        if not is_shadow:
+            if self.fs_opts.get("follow_symlinks"):
+                is_in_root = self._is_equal_or_child_path(root_path, file_path)
+            else:
+                is_in_root = self._is_equal_or_child_path(
+                    self.root_folder_path_real, os.path.realpath(file_path)
+                )
+            if not is_in_root:
+                raise DAVError(
+                    HTTP_FORBIDDEN,
+                    f"Access outside root is not allowed: {file_path!r}",
+                )
 
         # Convert to unicode
         file_path = util.to_unicode_safe(file_path)

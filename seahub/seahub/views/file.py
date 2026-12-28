@@ -35,7 +35,8 @@ from seaserv import get_repo, get_commits, \
     get_file_id_by_path, get_commit, get_file_size, \
     seafserv_threaded_rpc, get_org_id_by_repo_id
 
-from seahub.share.utils import check_share_link_user_access
+from seahub.share.utils import check_share_link_user_access, check_share_link_creator_permission, \
+    resolve_share_link_relative_path
 from seahub.tags.models import FileUUIDMap
 from seahub.wopi.utils import get_wopi_dict
 from seahub.onlyoffice.utils import get_onlyoffice_dict
@@ -69,7 +70,7 @@ from seahub.utils.file_op import check_file_lock, \
 from seahub.utils.user_permissions import get_user_role
 from seahub.views import check_folder_permission, \
         get_unencry_rw_repos_by_user
-from seahub.utils.repo import is_repo_owner, parse_repo_perm, is_repo_admin
+from seahub.utils.repo import is_repo_owner, parse_repo_perm, is_repo_admin, can_share_repo_edit
 from seahub.group.utils import is_group_member
 from seahub.seadoc.utils import get_seadoc_file_uuid, \
         gen_seadoc_access_token, is_seadoc_revision, gen_share_seadoc_access_token
@@ -83,7 +84,6 @@ from seahub.settings import FILE_ENCODING_LIST, FILE_PREVIEW_MAX_SIZE, \
     SHARE_LINK_FORCE_USE_PASSWORD, SHARE_LINK_PASSWORD_STRENGTH_LEVEL, \
     SHARE_LINK_EXPIRE_DAYS_DEFAULT, ENABLE_SHARE_LINK_REPORT_ABUSE, SEADOC_SERVER_URL, \
     ENABLE_MULTIPLE_OFFICE_SUITE, OFFICE_SUITE_LIST, EXCALIDRAW_SERVER_URL, ENABLE_SEADOC
-from seahub.constants import PERMISSION_INVISIBLE
 
 
 # wopi
@@ -1283,7 +1283,9 @@ def _download_file_from_share_link(request, fileshare, use_tmp_token=False):
         if not req_path:
             messages.error(request, _('Unable to download file, invalid file path'))
             return HttpResponseRedirect(next_page)
-        real_path = posixpath.join(fileshare.path, req_path.lstrip('/'))
+        real_path = resolve_share_link_relative_path(fileshare.path, req_path)
+        if real_path is None:
+            raise Http404
     else:
         real_path = fileshare.path
 
@@ -1344,8 +1346,8 @@ def view_shared_file(request, fileshare):
 
     # permission check
     shared_by = fileshare.username
-    permission = seafile_api.check_permission_by_path(repo_id, '/', shared_by)
-    if not permission or permission == PERMISSION_INVISIBLE:
+    operation = 'download' if direct_download or request.GET.get('raw') == '1' else 'view'
+    if not check_share_link_creator_permission(fileshare, path, operation=operation):
         return render_error(request, _('Permission denied'))
 
     # Increase file shared link view_cnt, this operation should be atomic
@@ -1374,9 +1376,14 @@ def view_shared_file(request, fileshare):
     locked_by_online_office = if_locked_by_online_office(repo_id, path)
 
     # get share link permission
-    can_copy_content = fileshare.get_permissions()['can_copy_content']
-    can_download = fileshare.get_permissions()['can_download']
-    can_edit = fileshare.get_permissions()['can_edit'] and (not is_locked or locked_by_online_office)
+    permissions = fileshare.get_permissions()
+    can_copy_content = permissions['can_copy_content']
+    can_download = permissions['can_download']
+    can_edit = (
+        permissions['can_edit'] and (not is_locked or locked_by_online_office)
+        and can_share_repo_edit(seafile_api.check_permission_by_path(repo_id, posixpath.dirname(path), shared_by))
+    )
+    permissions['can_edit'] = can_edit
 
     # download shared file
     if request.GET.get('dl', '') == '1':
@@ -1555,8 +1562,6 @@ def view_shared_file(request, fileshare):
 
     accessible_repos = get_unencry_rw_repos_by_user(request)
 
-    permissions = fileshare.get_permissions()
-
     template = 'shared_file_view_react.html'
 
     file_share_link = request.path
@@ -1667,15 +1672,17 @@ def view_file_via_shared_dir(request, fileshare):
     # recourse check
     # Get file path from frontend, and construct request file path
     # with fileshare.path to real path, used to fetch file content by RPC.
-    real_path = posixpath.join(fileshare.path, req_path.lstrip('/'))
+    real_path = resolve_share_link_relative_path(fileshare.path, req_path)
+    if real_path is None:
+        raise Http404
     obj_id = seafile_api.get_file_id_by_path(repo_id, real_path)
     if not obj_id:
         return render_error(request, _('File does not exist'))
 
     # permission check
     shared_by = fileshare.username
-    permission = seafile_api.check_permission_by_path(repo_id, '/', shared_by)
-    if not permission or permission == PERMISSION_INVISIBLE:
+    operation = 'download' if request.GET.get('dl') == '1' or request.GET.get('raw') == '1' else 'view'
+    if not check_share_link_creator_permission(fileshare, real_path, operation=operation):
         return render_error(request, _('Permission denied'))
 
     if not request.user.is_authenticated:
@@ -1694,9 +1701,13 @@ def view_file_via_shared_dir(request, fileshare):
     locked_by_online_office = if_locked_by_online_office(repo_id, real_path)
 
     # get share link permission
-    can_download = fileshare.get_permissions()['can_download']
-    can_edit = fileshare.get_permissions()['can_edit'] and \
-            (not is_locked or locked_by_online_office)
+    permissions = fileshare.get_permissions()
+    can_download = permissions['can_download']
+    can_edit = (
+        permissions['can_edit'] and (not is_locked or locked_by_online_office)
+        and can_share_repo_edit(seafile_api.check_permission_by_path(repo_id, posixpath.dirname(real_path), shared_by))
+    )
+    permissions['can_edit'] = can_edit
 
     # download shared file
     if request.GET.get('dl', '') == '1':
@@ -1806,7 +1817,6 @@ def view_file_via_shared_dir(request, fileshare):
     inner_path = gen_inner_file_get_url(access_token, filename)
     file_size = seafile_api.get_file_size(repo.store_id, repo.version, obj_id)
     can_preview, err_msg = can_preview_file(filename, file_size, repo)
-    permissions = fileshare.get_permissions()
     if can_preview:
 
         # send file audit message

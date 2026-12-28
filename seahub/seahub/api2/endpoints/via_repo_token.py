@@ -6,12 +6,14 @@ import logging
 import posixpath
 import requests
 import time
+from urllib.parse import quote
 
 from django.contrib.auth.hashers import check_password
 from django.db import transaction
 from django.http import HttpResponse
 from django.utils.translation import gettext as _
 from rest_framework import status
+from rest_framework.negotiation import DefaultContentNegotiation
 from rest_framework.response import Response
 
 from rest_framework.views import APIView
@@ -20,12 +22,16 @@ from seahub.api2.authentication import RepoAPITokenAuthentication
 from seahub.base.accounts import User, UserPermissions
 from seahub.base.models import FileComment, FileTrash
 from seahub.base.templatetags.seahub_tags import email2nickname
+from seahub.repo_api_tokens.models import RepoAPITokens
 from seahub.repo_api_tokens.utils import get_dir_file_info_list, get_repo_for_link, check_upload_link_target, \
     check_share_link_target
 from seahub.api2.throttling import UserRateThrottle
 from seahub.api2.utils import api_error, to_python_boolean, send_share_link_emails
+from seahub.api2.endpoints.utils import convert_file_token, sdoc_export_to_md
 from seahub.repo_metadata.constants import METADATA_RECORD_UPDATE_LIMIT
-from seahub.repo_metadata.metadata_server_api import list_metadata_view_records, MetadataServerAPI
+from seahub.repo_metadata.metadata_server_api import (
+    InvalidMetadataColumnName, MetadataServerAPI, list_metadata_view_records,
+)
 from seahub.repo_metadata.models import RepoMetadata, RepoMetadataViews
 from seahub.repo_metadata.utils import get_update_record, get_unmodifiable_columns, can_read_metadata, \
     remove_tags_table, init_tags, get_table_by_name, filter_face_recognition_views
@@ -105,6 +111,7 @@ class ViaRepoDirView(APIView):
 
     def get(self, request, format=None):
         repo_id = request.repo_api_token_obj.repo_id
+        is_repo_api_token = isinstance(request.repo_api_token_obj, RepoAPITokens)
         # argument check
         recursive = request.GET.get('recursive', '0')
         if recursive not in ('1', '0'):
@@ -163,14 +170,16 @@ class ViaRepoDirView(APIView):
         if recursive == '1':
 
             try:
-                dir_file_info_list = get_dir_file_recursively(repo_id, parent_dir, [])
+                dir_file_info_list = get_dir_file_recursively(
+                    repo_id, parent_dir, [], iso_mtime=not is_repo_api_token)
             except Exception as e:
                 logger.error(e)
                 error_msg = 'Internal Server Error'
                 return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
 
-            response_dict = {}
-            response_dict['dirent_list'] = []
+            response_dict = {'dirent_list': []}
+            if is_repo_api_token:
+                response_dict.update(repo_id=repo.id, repo_name=repo.repo_name, encrypted=repo.encrypted)
 
             if request_type == 'f':
                 for item in dir_file_info_list:
@@ -210,7 +219,8 @@ class ViaRepoDirView(APIView):
                 # get dir file info list
                 dir_info_list, file_info_list = get_dir_file_info_list(username,
                                                                        request_type, repo, parent_dir, with_thumbnail,
-                                                                       thumbnail_size)
+                                                                       thumbnail_size,
+                                                                       iso_mtime=not is_repo_api_token)
                 all_dir_info_list.extend(dir_info_list)
                 all_file_info_list.extend(file_info_list)
         except Exception as e:
@@ -222,6 +232,8 @@ class ViaRepoDirView(APIView):
         response_dict["user_perm"] = permission
         response_dict["dir_id"] = dir_id
         response_dict["repo_name"] = repo.repo_name
+        if is_repo_api_token:
+            response_dict.update(repo_id=repo.id, encrypted=repo.encrypted)
 
         if request_type == 'f':
             response_dict['dirent_list'] = all_file_info_list
@@ -511,6 +523,67 @@ class ViaRepoDownloadLinkView(APIView):
         return Response(download_url)
 
 
+class ViaRepoSdocToMarkdownView(APIView):
+    authentication_classes = (RepoAPITokenAuthentication, )
+    throttle_classes = (UserRateThrottle,)
+
+    class ContentNegotiation(DefaultContentNegotiation):
+        def select_renderer(self, request, renderers, format_suffix=None):
+            if 'text/markdown' in request.META.get('HTTP_ACCEPT', ''):
+                for renderer in renderers:
+                    if renderer.media_type == 'application/json':
+                        return renderer, renderer.media_type
+            return super().select_renderer(request, renderers, format_suffix)
+
+    content_negotiation_class = ContentNegotiation
+
+    def get(self, request):
+        path = request.GET.get('path')
+        if not path:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'path invalid.')
+
+        path = normalize_file_path(path)
+        if not path or not path.lower().endswith('.sdoc'):
+            return api_error(status.HTTP_400_BAD_REQUEST, 'sdoc path invalid.')
+
+        repo_id = request.repo_api_token_obj.repo_id
+        repo = seafile_api.get_repo(repo_id)
+        if not repo:
+            return api_error(status.HTTP_404_NOT_FOUND, 'Library %s not found.' % repo_id)
+
+        if not check_folder_permission_by_repo_api(request, repo_id, path):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        try:
+            file_id = seafile_api.get_file_id_by_path(repo_id, path)
+        except SearpcError as e:
+            logger.error(e)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Internal Server Error')
+
+        if not file_id:
+            return api_error(status.HTTP_404_NOT_FOUND, 'File not found')
+
+        filename = os.path.basename(path)
+        doc_uuid = get_seadoc_file_uuid(repo, path)
+        file_token = convert_file_token(
+            repo_id, file_id, filename, request.repo_api_token_obj.app_name, doc_uuid)
+        try:
+            markdown_response = sdoc_export_to_md(path, doc_uuid, file_token, 'sdoc', 'md')
+        except Exception as e:
+            logger.exception('Failed to export sdoc %s to Markdown: %s', path, e)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Failed to convert sdoc to Markdown')
+
+        if not markdown_response.ok:
+            logger.error('Failed to export sdoc %s to Markdown: %s', path, markdown_response.text)
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, 'Failed to convert sdoc to Markdown')
+
+        response = HttpResponse(content_type='text/markdown; charset=utf-8')
+        markdown_filename = quote('%s.md' % filename[:-5])
+        response['Content-Disposition'] = 'attachment; filename=%s' % markdown_filename
+        response.write(markdown_response.content)
+        return response
+
+
 class RepoInfoView(APIView):
     authentication_classes = (RepoAPITokenAuthentication, )
     throttle_classes = (UserRateThrottle,)
@@ -528,6 +601,8 @@ class RepoInfoView(APIView):
             'file_count': repo.file_count,
             'last_modified': timestamp_to_isoformat_timestr(repo.last_modify),
         }
+        if isinstance(request.repo_api_token_obj, RepoAPITokens):
+            data['encrypted'] = repo.encrypted
         return Response(data)
 
 
@@ -1489,8 +1564,12 @@ class ViaRepoMetadataRecords(APIView):
             error_msg = 'Metadata view %s not found.' % view_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
+        from seafevents.repo_metadata.view_data_sql import SQLGeneratorOptionInvalidError
+
         try:
             results = list_metadata_view_records(repo_id, username, view, tags_enabled, start, limit)
+        except (InvalidMetadataColumnName, SQLGeneratorOptionInvalidError) as err:
+            return api_error(status.HTTP_400_BAD_REQUEST, str(err))
         except Exception as err:
             logger.error(err)
             error_msg = 'Internal Server Error'

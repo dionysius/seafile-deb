@@ -9,6 +9,7 @@ import datetime
 import posixpath
 import re
 import hashlib
+import unicodedata
 from dateutil.relativedelta import relativedelta
 from urllib.parse import quote
 
@@ -60,6 +61,7 @@ from seahub.group.views import remove_group_common, \
     rename_group_with_new_name, is_group_staff
 from seahub.group.utils import BadGroupNameError, ConflictGroupNameError, \
     validate_group_name, is_group_member, group_id_to_name, is_group_admin
+from seahub.thumbnail.sizes import parse_thumbnail_size
 from seahub.thumbnail.utils import generate_thumbnail, generate_thumbnail_key
 from seahub.notifications.models import UserNotification
 from seahub.options.models import UserOptions
@@ -1168,8 +1170,8 @@ class Repos(APIView):
                              'Failed to create library.')
         else:
             try:
-                passwd = request.data.get("passwd", None)
-                if not passwd:
+                repo = seafile_api.get_repo(repo_id)
+                if repo and not repo.encrypted:
                     self._enable_metadata_and_tags(repo_id, username)
             except Exception as e:
                 logger.error(e)
@@ -3103,16 +3105,21 @@ class FileView(APIView):
 
     def get(self, request, repo_id, format=None):
         # view file
-        repo = get_repo(repo_id)
-        if not repo:
-            return api_error(status.HTTP_404_NOT_FOUND, 'Library not found.')
-
         path = request.GET.get('p', None)
         if not path:
             return api_error(status.HTTP_400_BAD_REQUEST, 'Path is missing.')
 
-        parent_dir = os.path.dirname(path)
-        if check_folder_permission(request, repo_id, parent_dir) is None:
+        path = normalize_file_path(path)
+        if not path:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Path is invalid.')
+
+        repo = get_repo(repo_id)
+        if not repo:
+            return api_error(status.HTTP_404_NOT_FOUND, 'Library not found.')
+
+        # Check repo-level permission before probing path existence.
+        repo_perm = check_permission(repo_id, request.user.username)
+        if not repo_perm or repo_perm == PERMISSION_INVISIBLE:
             return api_error(status.HTTP_403_FORBIDDEN,
                     'You do not have permission to access this file.')
 
@@ -3126,6 +3133,11 @@ class FileView(APIView):
 
         if not file_id:
             return api_error(status.HTTP_404_NOT_FOUND, "File not found")
+
+        parent_dir = os.path.dirname(path)
+        if check_folder_permission(request, repo_id, parent_dir) is None:
+            return api_error(status.HTTP_403_FORBIDDEN,
+                    'You do not have permission to access this file.')
 
         # send stats message
         send_file_access_msg(request, repo, path, 'api')
@@ -3385,19 +3397,40 @@ class FileView(APIView):
 
     def delete(self, request, repo_id, format=None):
         # delete file
+        path = request.GET.get('p', None)
+        if not path:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Path is missing.')
+
+        path = normalize_file_path(path)
+        if not path:
+            return api_error(status.HTTP_400_BAD_REQUEST, 'Path is invalid.')
+
+        # Match seafile_del_file's NFC normalization so existence check and delete agree.
+        path = unicodedata.normalize('NFC', path)
+
         repo = get_repo(repo_id)
         if not repo:
             return api_error(status.HTTP_404_NOT_FOUND, 'Library not found.')
 
-        path = request.GET.get('p', None)
-        if not path:
-            return api_error(status.HTTP_400_BAD_REQUEST, 'Path is missing.')
+        # Check repo-level permission before probing path existence.
+        repo_perm = check_permission(repo_id, request.user.username)
+        if not repo_perm or repo_perm == PERMISSION_INVISIBLE:
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
+        try:
+            file_id = seafile_api.get_file_id_by_path(repo_id, path)
+        except SearpcError as e:
+            logger.error(e)
+            return api_error(HTTP_520_OPERATION_FAILED,
+                             "Failed to get file id by path.")
+
+        if not file_id:
+            return api_error(status.HTTP_404_NOT_FOUND, 'File not found')
 
         parent_dir = os.path.dirname(path)
         if check_folder_permission(request, repo_id, parent_dir) != 'rw':
             return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
 
-        parent_dir = os.path.dirname(path)
         file_name = os.path.basename(path)
 
         try:
@@ -3438,6 +3471,14 @@ class FileDetailView(APIView):
             return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
 
         path = normalize_file_path(path)
+        if not path:
+            error_msg = 'p invalid.'
+            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
+
+        commit_id = request.GET.get('commit_id', None)
+        if commit_id and not re.fullmatch(r'[0-9a-f]{40}', commit_id):
+            error_msg = 'commit_id invalid.'
+            return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
 
         # resource check
         repo = seafile_api.get_repo(repo_id)
@@ -3445,13 +3486,25 @@ class FileDetailView(APIView):
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
-        commit_id = request.GET.get('commit_id', None)
+        # Check repo-level permission before probing path existence.
+        repo_perm = check_permission(repo_id, request.user.username)
+        if not repo_perm or repo_perm == PERMISSION_INVISIBLE:
+            error_msg = 'Permission denied.'
+            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+
         try:
             if commit_id:
                 obj_id = seafile_api.get_file_id_by_commit_and_path(repo_id,
                         commit_id, path)
             else:
                 obj_id = seafile_api.get_file_id_by_path(repo_id, path)
+        except SearpcError as e:
+            if commit_id and str(e) == 'bad commit id':
+                error_msg = 'Commit %s not found.' % commit_id
+                return api_error(status.HTTP_404_NOT_FOUND, error_msg)
+            logger.error(e)
+            error_msg = 'Internal Server Error'
+            return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
         except Exception as e:
             logger.error(e)
             error_msg = 'Internal Server Error'
@@ -4606,6 +4659,9 @@ class Groups(APIView):
             res = {"groups": group_json, "replynum": replynum}
             return Response(res)
         else:
+            size, err_msg = parse_thumbnail_size(size)
+            if err_msg:
+                return api_error(status.HTTP_400_BAD_REQUEST, err_msg)
             groups_json = []
             joined_groups = ccnet_api.get_groups(request.user.username)
 
@@ -4619,7 +4675,7 @@ class Groups(APIView):
                     "name": g.group_name,
                     "creator": g.creator_name,
                     "ctime": g.timestamp,
-                    "avatar": grp_avatar(g.id, int(size)),
+                    "avatar": grp_avatar(g.id, size),
                 }
                 groups_json.append(group)
                 limit = limit - 1
@@ -5011,7 +5067,10 @@ class UserAvatarView(APIView):
     throttle_classes = (UserRateThrottle, )
 
     def get(self, request, user, size, format=None):
-        url, is_default, date_uploaded = api_avatar_url(user, int(size))
+        size, err_msg = parse_thumbnail_size(size)
+        if err_msg:
+            return api_error(status.HTTP_400_BAD_REQUEST, err_msg)
+        url, is_default, date_uploaded = api_avatar_url(user, size)
         ret = {
             "url": url,
             "is_default": is_default,
@@ -5060,11 +5119,9 @@ class ThumbnailView(APIView):
         if size is None:
             return api_error(status.HTTP_400_BAD_REQUEST, 'Size is missing.')
 
-        try:
-            size = int(size)
-        except ValueError as e:
-            logger.error(e)
-            return api_error(status.HTTP_400_BAD_REQUEST, 'Invalid size.')
+        size, err_msg = parse_thumbnail_size(size)
+        if err_msg:
+            return api_error(status.HTTP_400_BAD_REQUEST, err_msg)
 
         path = request.GET.get('p', None)
         obj_id = get_file_id_by_path(repo_id, path)

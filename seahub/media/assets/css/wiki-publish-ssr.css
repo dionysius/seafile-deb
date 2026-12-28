@@ -494,6 +494,18 @@ html, body {
   margin-bottom: 8px;
 }
 
+.wiki2-search-result-container .search-result-none .none-image-dark {
+  display: none;
+}
+
+[data-bs-theme="dark"] .wiki2-search-result-container .search-result-none .none-image-light {
+  display: none;
+}
+
+[data-bs-theme="dark"] .wiki2-search-result-container .search-result-none .none-image-dark {
+  display: block;
+}
+
 .wiki2-search-result-container .search-result-none .none-tip {
   margin-bottom: 80px;
   color: var(--bs-body-secondary-color, #666);
@@ -1263,6 +1275,10 @@ html, body {
 
 .sdoc-header-collapse-prefix-collapsed {
   transform: translateY(-50%) rotate(90deg);
+}
+
+blockquote .sdoc-header-collapse-prefix {
+  display: none;
 }
 
 .sdoc-header-content {

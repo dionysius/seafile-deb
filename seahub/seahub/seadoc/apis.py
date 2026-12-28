@@ -5,7 +5,6 @@ import tempfile
 import uuid
 import stat
 import logging
-import mimetypes
 import requests
 import posixpath
 from urllib.parse import unquote, quote
@@ -55,7 +54,7 @@ from seahub.utils import get_file_type_and_ext, normalize_file_path, \
         get_non_sdoc_file_exts
 from seahub.tags.models import FileUUIDMap
 from seahub.utils.error_msg import file_type_error_msg
-from seahub.utils.document_assets import is_valid_asset_filename, get_asset_path, can_upload_document_asset
+from seahub.utils.document_assets import is_valid_asset_filename, get_asset_path, can_write_document
 from seahub.utils.repo import parse_repo_perm, get_related_users_by_repo
 from seahub.share.utils import is_repo_admin
 from seahub.seadoc.models import SeadocHistoryName, SeadocRevision, SeadocCommentReply, SeadocNotification
@@ -207,6 +206,9 @@ class SeadocUploadFile(APIView):
         if filetype != SEADOC:
             error_msg = 'seadoc file type %s invalid.' % filetype
             return api_error(status.HTTP_400_BAD_REQUEST, error_msg)
+
+        if payload.get('share_access') is not None and not can_write_document(payload, uuid_map, get_seadoc_file_uuid):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
 
         file_path = posixpath.join(uuid_map.parent_path, uuid_map.filename)
         file_path = os.path.normpath(file_path)
@@ -424,7 +426,7 @@ class SeadocUploadImage(APIView):
             error_msg = 'seadoc uuid %s not found.' % file_uuid
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
-        if not can_upload_document_asset(payload, uuid_map, get_seadoc_file_uuid):
+        if not can_write_document(payload, uuid_map, get_seadoc_file_uuid):
             return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
 
         if check_quota(uuid_map.repo_id) < 0:
@@ -474,6 +476,27 @@ def latest_entry(request, file_uuid, filename):
         return None
 
 
+# Use the validated extension, never MIME inference on the request filename.
+SEADOC_ASSET_CONTENT_TYPES = {
+    'gif': 'image/gif',
+    'jpeg': 'image/jpeg',
+    'jpg': 'image/jpeg',
+    'png': 'image/png',
+    'heic': 'image/heic',
+    'ico': 'image/vnd.microsoft.icon',
+    'bmp': 'image/bmp',
+    'tif': 'image/tiff',
+    'tiff': 'image/tiff',
+    'psd': 'image/vnd.adobe.photoshop',
+    'webp': 'image/webp',
+    'jfif': 'image/jpeg',
+    'mp4': 'video/mp4',
+    'ogv': 'video/ogg',
+    'webm': 'video/webm',
+    'mov': 'video/quicktime',
+}
+
+
 class SeadocDownloadImage(APIView):
 
     authentication_classes = (TokenAuthentication, SessionAuthentication)
@@ -485,10 +508,9 @@ class SeadocDownloadImage(APIView):
             return api_error(status.HTTP_400_BAD_REQUEST, 'Asset filename invalid.')
         filetype, fileext = get_file_type_and_ext(filename)
         # Existing editors use this endpoint for both image and video assets.
-        if filetype not in (IMAGE, VIDEO):
+        content_type = SEADOC_ASSET_CONTENT_TYPES.get(fileext)
+        if filetype not in (IMAGE, VIDEO) or not content_type:
             return api_error(status.HTTP_400_BAD_REQUEST, 'Asset type not supported.')
-        content_type = mimetypes.guess_type(filename)[0] or (
-            ('video/' if filetype == VIDEO else 'image/') + fileext)
 
         uuid_map = FileUUIDMap.objects.get_fileuuidmap_by_uuid(file_uuid)
         if not uuid_map:
@@ -521,6 +543,7 @@ class SeadocDownloadImage(APIView):
                 return api_error(status.HTTP_500_INTERNAL_SERVER_ERROR, error_msg)
             response = HttpResponse(
                 content=resp.content, content_type=content_type)
+            response['X-Content-Type-Options'] = 'nosniff'
             response['Cache-Control'] = 'private, max-age=%s' % (3600 * 24 * 7)
             return response
 
@@ -566,7 +589,7 @@ class SeadocUploadVideo(APIView):
             error_msg = 'seadoc uuid %s not found.' % file_uuid
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
-        if not can_upload_document_asset(payload, uuid_map, get_seadoc_file_uuid):
+        if not can_write_document(payload, uuid_map, get_seadoc_file_uuid):
             return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
 
         if check_quota(uuid_map.repo_id) < 0:
@@ -748,15 +771,18 @@ class SeadocCopyHistoryFile(APIView):
         path = request.data.get('p', '')
         ctime = request.data.get('ctime', '')
 
-        # only check the permissions at the repo level
-        # to prevent file can not be copied on the history page
+        # Check source copy permission at the repo level for history versions.
         if not parse_repo_perm(check_folder_permission(request, repo_id, '/')).can_copy:
+            error_msg = 'Permission denied.'
+            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+
+        parent_dir = os.path.dirname(path)
+        if check_folder_permission(request, repo_id, parent_dir) != PERMISSION_READ_WRITE:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
         # new file name
         file_name = os.path.basename(path.rstrip('/'))
-        parent_dir = os.path.dirname(path)
         new_file_name = '.'.join(file_name.split('.')[0:-1]) + \
             '(' + str(ctime) + ').' + file_name.split('.')[-1]
         new_file_path = posixpath.join(parent_dir, new_file_name)
@@ -1913,8 +1939,8 @@ class SeadocStartRevise(APIView):
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
         # permission check
-        permission = check_folder_permission(request, repo_id, '/')
-        if not permission:
+        permission = check_folder_permission(request, repo_id, parent_dir)
+        if not permission or not parse_repo_perm(permission).can_edit_on_web:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
@@ -2336,16 +2362,6 @@ class SeadocPublishRevision(APIView):
             error_msg = 'Library %s not found.' % repo_id
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
-        # permission check
-        permission = check_folder_permission(request, repo_id, '/')
-        if not permission:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
-        if permission != PERMISSION_READ_WRITE:
-            error_msg = 'Permission denied.'
-            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
-
         # get origin file info
         origin_file_uuid = FileUUIDMap.objects.get_fileuuidmap_by_uuid(
             revision.origin_doc_uuid)
@@ -2356,6 +2372,15 @@ class SeadocPublishRevision(APIView):
 
         if origin_file_uuid:
             origin_file_parent_path = origin_file_uuid.parent_path
+            origin_repo_id = repo.origin_repo_id if repo.is_virtual else repo_id
+            if origin_file_uuid.repo_id != origin_repo_id:
+                error_msg = 'Permission denied.'
+                return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+            if repo.is_virtual:
+                if not is_path_in_virtual_root(origin_file_parent_path, repo.origin_path):
+                    error_msg = 'Permission denied.'
+                    return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+                origin_file_parent_path = origin_file_parent_path[len(repo.origin_path.rstrip('/')):] or '/'
             origin_file_filename = origin_file_uuid.filename
         else:
             origin_file_parent_path = os.path.dirname(revision.origin_doc_path)
@@ -2368,6 +2393,11 @@ class SeadocPublishRevision(APIView):
             dst_parent_path = '/'
         else:
             dst_parent_path = origin_file_parent_path
+
+        permission = check_folder_permission(request, repo_id, dst_parent_path)
+        if not permission or not parse_repo_perm(permission).can_edit_on_web:
+            error_msg = 'Permission denied.'
+            return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
         # get revision file info
         revision_file_uuid = FileUUIDMap.objects.get_fileuuidmap_by_uuid(file_uuid)
@@ -2995,6 +3025,9 @@ class SdocRelatedUsers(APIView):
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
         repo_id = uuid_map.repo_id
+        if not check_folder_permission(request, repo_id, '/'):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
         org_id = get_org_id_by_repo_id(repo_id)
         related_users = []
         try:

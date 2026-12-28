@@ -488,7 +488,7 @@ class ShareToUser extends React.Component {
                     <UserSelect
                       isMulti={true}
                       className="share-to-user-select"
-                      placeholder={gettext('Search users...')}
+                      placeholder={gettext('Search users')}
                       onSelectChange={this.handleSelectChange}
                       selectedUsers={this.state.selectedUsers}
                     />
@@ -536,7 +536,7 @@ class ShareToUser extends React.Component {
           ) : (
             <>
               {sharedItems.length === 0 ? (
-                <EmptyTip text={gettext('No items')} className="h-100 m-0" />
+                <EmptyTip text={gettext('No items')} size="sm" className="h-100 m-0" />
               ) : (
                 <table className="table-thead-hidden w-xs-200">
                   {thead}

@@ -35,7 +35,8 @@ from seahub.constants import PERMISSION_READ_WRITE, PERMISSION_READ, \
 from seahub.share.models import FileShare, UploadLinkShare, check_share_link_access, \
     check_share_link_common, check_share_link_access_by_scope
 from seahub.share.decorators import check_share_link_count
-from seahub.share.utils import VALID_SHARE_LINK_SCOPE, SCOPE_SPECIFIC_USERS, SCOPE_SPECIFIC_EMAILS
+from seahub.share.utils import VALID_SHARE_LINK_SCOPE, SCOPE_SPECIFIC_USERS, SCOPE_SPECIFIC_EMAILS, \
+    check_share_link_creator_permission
 from seahub.utils import gen_shared_link, is_org_context, normalize_file_path, \
     normalize_dir_path, is_pro_version, get_file_type_and_ext, \
     check_filename_with_rename, gen_file_upload_url, \
@@ -45,7 +46,7 @@ from seahub.utils.file_types import IMAGE, VIDEO, PDF
 from seahub.utils.file_tags import get_tagged_files, get_files_tags_in_dir
 from seahub.utils.timeutils import datetime_to_isoformat_timestr, \
         timestamp_to_isoformat_timestr
-from seahub.utils.repo import parse_repo_perm
+from seahub.utils.repo import can_share_repo_edit, parse_repo_perm
 from seahub.thumbnail.utils import generate_thumbnail_key, get_share_link_thumbnail_src
 from seahub.settings import SHARE_LINK_EXPIRE_DAYS_MAX, \
         SHARE_LINK_EXPIRE_DAYS_MIN, SHARE_LINK_LOGIN_REQUIRED, \
@@ -477,6 +478,10 @@ class ShareLinks(APIView):
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
+        if perm in (FileShare.PERM_EDIT_DL, FileShare.PERM_EDIT_ONLY) and \
+                not can_share_repo_edit(repo_folder_permission):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
         # can_upload requires rw repo permission
         if perm == FileShare.PERM_VIEW_DL_UPLOAD and \
                 repo_folder_permission != PERMISSION_READ_WRITE:
@@ -710,6 +715,10 @@ class ShareLink(APIView):
                 error_msg = 'Permission denied.'
                 return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
+            if perm in (FileShare.PERM_EDIT_DL, FileShare.PERM_EDIT_ONLY) and \
+                    not can_share_repo_edit(repo_folder_permission):
+                return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
+
             if fs.s_type == 'f':
                 file_name = os.path.basename(fs.path.rstrip('/'))
                 can_edit, error_msg = can_edit_file(file_name, dirent.size, repo)
@@ -928,6 +937,7 @@ class ShareLinkDirents(APIView):
         1, If enable SHARE_LINK_LOGIN_REQUIRED, user must have been authenticated.
         2, If enable SHARE_LINK_SCOPE, user must have been authenticated by specific scope.
         3, If share link is encrypted, share link password must have been checked.
+        4, The share link creator must still be able to view the directory.
         """
 
         # argument check
@@ -947,9 +957,8 @@ class ShareLinkDirents(APIView):
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
 
         # resource check
-        try:
-            share_link = FileShare.objects.get_valid_dir_link_by_token(token=token)
-        except FileShare.DoesNotExist:
+        share_link = FileShare.objects.get_valid_dir_link_by_token(token=token)
+        if not share_link:
             error_msg = 'Share link %s not found.' % token
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
 
@@ -984,6 +993,9 @@ class ShareLinkDirents(APIView):
         if not dir_id:
             error_msg = 'Folder %s not found.' % request_path
             return api_error(status.HTTP_404_NOT_FOUND, error_msg)
+
+        if not check_share_link_creator_permission(share_link, path, operation='view'):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
 
         try:
             dirent_list = seafile_api.list_dir_by_path(repo_id, path)
@@ -1055,6 +1067,7 @@ class ShareLinkUpload(APIView):
         2, If enable SHARE_LINK_SCOPE, user must have been authenticated by specific scope.
         3, If share link is encrypted, share link password must have been checked.
         4, Share link must be a folder share link and has can_upload permission.
+        5, The share link creator must still have write permission on the target directory.
         """
 
         # check if login required
@@ -1103,6 +1116,9 @@ class ShareLinkUpload(APIView):
         if not share_link.get_permissions()['can_upload']:
             error_msg = 'Permission denied.'
             return api_error(status.HTTP_403_FORBIDDEN, error_msg)
+
+        if not check_share_link_creator_permission(share_link, path, operation='upload'):
+            return api_error(status.HTTP_403_FORBIDDEN, 'Permission denied.')
 
         # generate token
         obj_id = json.dumps({'parent_dir': path})

@@ -16,6 +16,10 @@
 #: used in production.
 #: All other servers must have been installed before, e.g. `pip install cheroot`.
 #: (The binary MSI distribution already includes 'cheroot'.)
+#: NOTE: Using 'gunicorn' with more than 1 worker can cause problems with the
+#: in-memory and shelve-based lock storage as both are not safe for concurrent
+#: access. (see issue #332) Instead, you can use 'gunicorn' with multiple `threads`
+#: or try the 'redis' based lock storage (#186).
 #: Default: 'cheroot', use the `--server` command line option to change this.
 
 server: cheroot
@@ -41,6 +45,10 @@ block_size: 8192
 #: Add the MS-Author-Via Response Header to OPTIONS command to allow editing
 #: with Microsoft Office (default: true)
 add_header_MS_Author_Via: true
+
+#: Default encoding for text files. #: If null (default), use system default encoding.
+#: Otherwise specify a string like "utf-8". Pass None to prevent '; charset=' header.
+default_charset: 'utf-8'
 
 hotfixes:
     #: Handle Microsoft's Win32LastModifiedTime property.
@@ -146,6 +154,9 @@ fs_dav_provider:
     #: Serve symbolic link files and folders (default: false)
     follow_symlinks: false
 
+#: Set last modification based on timestamp provided by `X-OC-Mtime` header
+honor_mtime_header: false
+
 # ==============================================================================
 # AUTHENTICATION
 http_authenticator:
@@ -167,6 +178,8 @@ http_authenticator:
     # domain_controller: wsgidav.dc.simple_dc.SimpleDomainController
     # domain_controller: wsgidav.dc.pam_dc.PAMDomainController
     # domain_controller: wsgidav.dc.nt_dc.NTDomainController
+    # domain_controller: wsgidav.dc.htpasswd_dc.HtpasswdDomainController
+    # domain_controller: wsgidav.dc.htdigest_dc.HtdigestDomainController
 
 
 # Additional options for SimpleDomainController only:
@@ -195,6 +208,14 @@ pam_dc:
     service: 'login'
     encoding: 'utf-8'
     resetcreds: true
+
+# Additional options for HtpasswdDomainController only:
+htpasswd_dc:
+    htpasswd_file: '/path/to/wsgidav.htpasswd'
+
+# Additional options for HtdigestDomainController only:
+htdigest_dc:
+    htdigest_file: '/path/to/wsgidav.htdigest'
 
 
 # ----------------------------------------------------------------------------

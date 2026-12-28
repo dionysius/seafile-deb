@@ -5,10 +5,13 @@ import os
 
 import json
 import uuid
+from unittest.mock import Mock, patch
 
 from django.urls import reverse
 from seaserv import seafile_api
 
+from seahub.api2.models import Token, TokenV2
+from seahub.ocm.models import OCMShare
 from seahub.repo_api_tokens.models import RepoAPITokens
 # Face recognition has been removed. Keep the related tests below commented out
 # until legacy metadata cleanup needs to be tested again.
@@ -62,7 +65,100 @@ class ViaRepoDirTest(BaseTestCase):
         token = hmac.new(unique.encode('utf-8'), digestmod=sha1).hexdigest()
         headers = {'HTTP_AUTHORIZATION': 'token ' + token}
         resp = self.client.get(self.url, **headers)
-        assert resp.status_code in (401, 403)
+        self.assertEqual(401, resp.status_code)
+        self.assertEqual({'detail': 'Token inactive or deleted'}, resp.json())
+
+    def test_dir_listing_includes_repo_fields_and_integer_mtime(self):
+        headers = {'HTTP_AUTHORIZATION': 'token ' + self.repo_r_api_token_obj.token}
+        for recursive in ('0', '1'):
+            with self.subTest(recursive=recursive):
+                response = self.client.get(self.url, {'recursive': recursive}, **headers)
+
+                self.assertEqual(200, response.status_code)
+                result = response.json()
+                self.assertEqual(self.repo_id, result['repo_id'])
+                self.assertEqual(self.repo.repo_name, result['repo_name'])
+                self.assertFalse(result['encrypted'])
+                self.assertEqual(
+                    {self.folder_name, self.file_name},
+                    {entry['name'] for entry in result['dirent_list']},
+                )
+                for entry in result['dirent_list']:
+                    self.assertIs(type(entry['mtime']), int)
+
+    def test_repo_info_includes_encrypted(self):
+        headers = {'HTTP_AUTHORIZATION': 'token ' + self.repo_r_api_token_obj.token}
+        response = self.client.get(reverse('via-fetch-repo'), **headers)
+
+        self.assertEqual(200, response.status_code)
+        self.assertFalse(response.json()['encrypted'])
+
+    @patch('seahub.api2.authentication.ENABLE_OCM', True)
+    def test_ocm_directory_preserves_legacy_response_for_encrypted_repo(self):
+        repo = self.enc_repo
+        self.addCleanup(self.remove_repo, repo.id)
+        share = OCMShare.objects.add(
+            str(uuid.uuid4()), self.user.username, 'partner@example.com',
+            'https://peer.example.com', repo.id, repo.repo_name, 'r')
+        headers = {'HTTP_AUTHORIZATION': 'token ' + share.shared_secret}
+
+        for recursive in ('0', '1'):
+            with self.subTest(recursive=recursive):
+                response = self.client.get(self.url, {'recursive': recursive}, **headers)
+
+                self.assertEqual(200, response.status_code)
+                result = response.json()
+                self.assertNotIn('repo_id', result)
+                self.assertNotIn('encrypted', result)
+                self.assertTrue(result['dirent_list'])
+                self.assertTrue(all(isinstance(entry['mtime'], str) for entry in result['dirent_list']))
+
+    def test_repo_token_rejected_by_account_api(self):
+        headers = {'HTTP_AUTHORIZATION': 'token ' + self.repo_r_api_token_obj.token}
+        response = self.client.get('/api2/account/info/', **headers)
+
+        self.assertEqual(401, response.status_code)
+        self.assertEqual(
+            {'detail': 'Repo API token cannot be used for account API. Please use /api/v2.1/via-repo-token/ endpoints.'},
+            response.json(),
+        )
+
+    def test_account_tokens_rejected_by_repo_api(self):
+        tokens = (
+            Token.objects.get_or_create(user=self.user.username)[0],
+            TokenV2.objects.create(user=self.user.username, platform='linux', device_id='test-device'),
+        )
+        for token in tokens:
+            with self.subTest(token_type=type(token).__name__):
+                response = self.client.get(self.url, HTTP_AUTHORIZATION='Token ' + token.key)
+
+                self.assertEqual(401, response.status_code)
+                self.assertEqual(
+                    {'detail': 'Account token cannot be used for via-repo-token API. Please use a repo API token.'},
+                    response.json(),
+                )
+
+    def test_legacy_token_for_encrypted_repo_still_works(self):
+        token = RepoAPITokens.objects.create_token(
+            'legacy-app', self.enc_repo.id, self.user.username, permission='rw')
+        self.addCleanup(self.remove_repo, self.enc_repo.id)
+        headers = {'HTTP_AUTHORIZATION': 'token ' + token.token}
+        response = self.client.get(reverse('via-fetch-repo'), **headers)
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(self.enc_repo.id, response.json()['repo_id'])
+        self.assertTrue(response.json()['encrypted'])
+
+    @patch('seahub.api2.endpoints.internal_api.is_valid_internal_jwt', return_value=True)
+    def test_internal_file_access_accepts_legacy_token_for_encrypted_repo(self, _):
+        token = RepoAPITokens.objects.create_token(
+            'legacy-app', self.enc_repo.id, self.user.username, permission='rw')
+        self.addCleanup(self.remove_repo, self.enc_repo.id)
+        url = reverse('api-v2.1-internal-check-file-op-access', args=[self.enc_repo.id])
+
+        response = self.client.post(url, {'path': '/test.txt', 'op': 'download', 'token': token.token})
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({'user': token.app_name}, response.json())
 
     def test_mkdir_repo_from_valid_r_token(self):
         data = {
@@ -309,6 +405,82 @@ class ViaUploadLinkTest(BaseTestCase):
         resp = self.client.get(self.url, data=data, **headers)
         self.assertEqual(200, resp.status_code)
         assert resp.content
+
+
+class ViaRepoSdocToMarkdownTest(BaseTestCase):
+
+    def setUp(self):
+        self.repo_id = self.repo.id
+        self.file_path = self.create_file(
+            repo_id=self.repo_id,
+            parent_dir='/',
+            filename='document.sdoc',
+            username=self.user.username,
+        )
+        self.read_token = RepoAPITokens.objects.create_token(
+            'sdoc-app', self.repo_id, self.user.username, permission='r')
+        self.url = reverse('via-sdoc-to-markdown')
+        self.logout()
+
+    def tearDown(self):
+        RepoAPITokens.objects.filter(repo_id=self.repo_id).delete()
+        self.remove_repo(self.repo_id)
+
+    def _auth_header(self, token=None):
+        token = token or self.read_token
+        return {'HTTP_AUTHORIZATION': 'token ' + token.token}
+
+    @patch('seahub.api2.endpoints.via_repo_token.sdoc_export_to_md')
+    @patch('seahub.api2.endpoints.via_repo_token.convert_file_token', return_value='file-token')
+    @patch('seahub.api2.endpoints.via_repo_token.get_seadoc_file_uuid', return_value='doc-uuid')
+    def test_get_converts_sdoc_to_markdown(self, get_doc_uuid, convert_token, export):
+        export.return_value = Mock(ok=True, content=b'# Markdown', text='')
+        resp = self.client.get(
+            self.url,
+            {'path': self.file_path},
+            HTTP_ACCEPT='text/markdown',
+            **self._auth_header(),
+        )
+
+        self.assertEqual(200, resp.status_code)
+        self.assertEqual(b'# Markdown', resp.content)
+        self.assertEqual('text/markdown; charset=utf-8', resp['Content-Type'])
+        get_doc_uuid.assert_called_once()
+        convert_token.assert_called_once()
+        export.assert_called_once_with(self.file_path, 'doc-uuid', 'file-token', 'sdoc', 'md')
+
+    def test_get_rejects_missing_path(self):
+        resp = self.client.get(self.url, **self._auth_header())
+
+        self.assertEqual(400, resp.status_code)
+
+    def test_get_rejects_non_sdoc_path(self):
+        resp = self.client.get(
+            self.url,
+            {'path': '/document.txt'},
+            HTTP_ACCEPT='text/markdown',
+            **self._auth_header(),
+        )
+
+        self.assertEqual(400, resp.status_code)
+        self.assertEqual('application/json', resp['Content-Type'].split(';')[0])
+
+    def test_get_requires_repo_read_permission(self):
+        no_permission_token = RepoAPITokens.objects.create_token(
+            'no-permission-app', self.repo_id, self.user.username, permission='')
+        resp = self.client.get(
+            self.url, {'path': self.file_path}, **self._auth_header(no_permission_token))
+
+        self.assertEqual(403, resp.status_code)
+
+    @patch('seahub.api2.endpoints.via_repo_token.sdoc_export_to_md')
+    @patch('seahub.api2.endpoints.via_repo_token.convert_file_token', return_value='file-token')
+    @patch('seahub.api2.endpoints.via_repo_token.get_seadoc_file_uuid', return_value='doc-uuid')
+    def test_get_returns_error_when_conversion_fails(self, get_doc_uuid, convert_token, export):
+        export.return_value = Mock(ok=False, content=b'', text='conversion failed')
+        resp = self.client.get(self.url, {'path': self.file_path}, **self._auth_header())
+
+        self.assertEqual(500, resp.status_code)
 
 
 # class ViaRepoMetadataViewsTest(BaseTestCase):
