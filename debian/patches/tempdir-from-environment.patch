@@ -1,0 +1,119 @@
+Description: seahub, seafevents: follow TMPDIR for uploads and unpacked archives
+ The wiki page and Confluence imports, which seahub stages for seafevents, and
+ the sdoc import and export hardcode /tmp, which is memory-backed on current
+ distributions while the files have no size limit. Use python's temporary
+ directory instead, still /tmp unless TMPDIR is set; both processes need the
+ same one.
+Author: dionysius <dragon.dionysius@gmail.com>
+Forwarded: https://github.com/haiwen/seahub/issues/9905
+--- a/seafevents/wiki/confluence2wiki.py
++++ b/seafevents/wiki/confluence2wiki.py
+@@ -1,5 +1,6 @@
+ import os
+ import shutil
++import tempfile
+ 
+ import json
+ import logging
+@@ -25,7 +26,7 @@
+ def import_confluence_to_wiki_main(session, repo_id, space_key, file_path, username, seafile_server_url):
+     try:
+         # extract html zip
+-        extract_dir = '/tmp/wiki'
++        extract_dir = os.path.join(tempfile.gettempdir(), 'wiki')
+         if not os.path.exists(extract_dir):
+             os.mkdir(extract_dir)
+         space_dir, zip_file_path = extract_html_zip(file_path, extract_dir, space_key)
+--- a/seahub/seahub/api2/endpoints/wiki2.py
++++ b/seahub/seahub/api2/endpoints/wiki2.py
+@@ -5,6 +5,7 @@
+ import logging
+ import posixpath
+ import datetime
++import tempfile
+ import uuid
+ import re
+ from copy import deepcopy
+@@ -1701,7 +1702,7 @@
+         wiki = Wiki.objects.get(wiki_id=repo_id)
+         if not wiki:
+             return api_error(status.HTTP_404_NOT_FOUND, 'Wiki not found')
+-        extract_dir = '/tmp/wiki'
++        extract_dir = os.path.join(tempfile.gettempdir(), 'wiki')
+         space_dir = os.path.join(extract_dir, space_key)
+         if not os.path.exists(space_dir):
+             os.makedirs(space_dir)
+@@ -1800,7 +1801,7 @@
+         if check_quota(repo_id) < 0:
+             return api_error(443, _("Out of quota."))
+ 
+-        tmp_wiki_path = '/tmp/wiki/page'
++        tmp_wiki_path = os.path.join(tempfile.gettempdir(), 'wiki', 'page')
+         if not os.path.exists(tmp_wiki_path):
+             os.makedirs(tmp_wiki_path)
+ 
+--- a/seahub/seahub/seadoc/apis.py
++++ b/seahub/seahub/seadoc/apis.py
+@@ -3156,7 +3156,7 @@
+         if wiki_page_name:
+             response['Content-Disposition'] = 'attachment;filename*=UTF-8\'\'' + quote(wiki_page_name[:-4] + ZSDOC)
+ 
+-        tmp_dir = os.path.join('/tmp/sdoc', str(uuid_map.uuid))
++        tmp_dir = os.path.join(tempfile.gettempdir(), 'sdoc', str(uuid_map.uuid))
+         tmp_dict = os.path.normpath(tmp_dir)
+         if os.path.exists(tmp_dir):
+             shutil.rmtree(tmp_dir)
+@@ -3234,7 +3234,7 @@
+ 
+         # upload file
+         tmp_dir = str(uuid.uuid4())
+-        tmp_extracted_path = os.path.join('/tmp/seahub', str(repo_id), 'sdoc_zip_extracted/', tmp_dir)
++        tmp_extracted_path = os.path.join(tempfile.gettempdir(), 'seahub', str(repo_id), 'sdoc_zip_extracted/', tmp_dir)
+         tmp_extracted_path = os.path.normpath(tmp_extracted_path)
+         try:
+             with ZipFile(uploaded_temp_path) as zip_file:
+--- a/seahub/seahub/seadoc/utils.py
++++ b/seahub/seahub/seadoc/utils.py
+@@ -6,6 +6,7 @@
+ import logging
+ import posixpath
+ import shutil
++import tempfile
+ import requests
+ from zipfile import ZipFile, is_zipfile
+ 
+@@ -401,7 +402,7 @@
+     file_obj = io.BytesIO(resp.content)
+     if is_zipfile(file_obj):
+         with ZipFile(file_obj) as zp:
+-            zp.extractall(os.path.join('/tmp/sdoc', doc_uuid, 'sdoc_asset'))
++            zp.extractall(os.path.join(tempfile.gettempdir(), 'sdoc', doc_uuid, 'sdoc_asset'))
+     return
+ 
+ 
+@@ -415,10 +416,10 @@
+     doc_uuid = str(uuid_map.uuid)
+     repo_id = uuid_map.repo_id
+ 
+-    logger.info('Start prepare /tmp/sdoc/{}/zip_file.zip for export sdoc.'.format(doc_uuid))
++    logger.info('Start prepare sdoc/{}/zip_file.zip for export sdoc.'.format(doc_uuid))
+ 
+-    tmp_file_path = os.path.join('/tmp/sdoc', doc_uuid, 'sdoc_asset/')  # used to store asset files and json from file_server
+-    tmp_zip_path = os.path.join('/tmp/sdoc', doc_uuid, 'zip_file') + '.zip'  # zip path of zipped xxx.zip
++    tmp_file_path = os.path.join(tempfile.gettempdir(), 'sdoc', doc_uuid, 'sdoc_asset/')  # used to store asset files and json from file_server
++    tmp_zip_path = os.path.join(tempfile.gettempdir(), 'sdoc', doc_uuid, 'zip_file') + '.zip'  # zip path of zipped xxx.zip
+ 
+     logger.info('Clear tmp dirs and files before prepare.')
+     export_sdoc_clear_tmp_files_and_dirs(tmp_file_path, tmp_zip_path)
+@@ -447,9 +448,9 @@
+ 
+     logger.info('Make zip file for download...')
+     try:
+-        shutil.make_archive('/tmp/sdoc/' + doc_uuid + '/zip_file', "zip", root_dir=tmp_file_path)
++        shutil.make_archive(os.path.join(tempfile.gettempdir(), 'sdoc', doc_uuid, 'zip_file'), "zip", root_dir=tmp_file_path)
+     except Exception as e:
+         logger.error('make zip failed. ERROR: {}'.format(e))
+         raise Exception('make zip failed. ERROR: {}'.format(e))
+-    logger.info('Create /tmp/sdoc/{}/zip_file.zip success!'.format(doc_uuid))
++    logger.info('Create sdoc/{}/zip_file.zip success!'.format(doc_uuid))
+     return tmp_zip_path

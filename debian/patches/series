@@ -6,3 +6,4 @@ seahub-media-fhs-paths.patch
 createsuperuser-honour-password-option.patch
 seafevents-interval-int-default.patch
 systemd-readiness-notification.patch
+tempdir-from-environment.patch

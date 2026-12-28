@@ -115,6 +115,14 @@ jobs:
           instance: seafile-test
           run: bash .github/test/admin-tools-check.sh --out "$GITHUB_STEP_SUMMARY"
 
+      - name: Wiki import check
+        # seahub hands an uploaded page to seafevents, with a stub for the SeaDoc converter.
+        # Needs port 80, so it runs before the proxy check. See .github/test/wiki-import-check.sh.
+        uses: dionysius/incus-zabbly-actions/exec@v1
+        with:
+          instance: seafile-test
+          run: bash .github/test/wiki-import-check.sh --out "$GITHUB_STEP_SUMMARY"
+
       - name: Proxy check
         # nginx with the shipped example in front of the stack: login, assets, transfer,
         # thumbnail, websocket. See .github/test/proxy-check.sh.
