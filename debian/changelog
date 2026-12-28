@@ -1,3 +1,9 @@
+seafile-server (13.0.32-2) unstable; urgency=medium
+
+  * Fix wiki page and Confluence imports
+
+ -- dionysius <dragon.dionysius@gmail.com>  Mon, 28 Dec 2026 19:02:44 +0100
+
 seafile-server (13.0.32-1) unstable; urgency=medium
 
   * README: drop the development warning, the packaging is stable
