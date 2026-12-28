@@ -151,7 +151,7 @@ Comment: install-layout specific, not something upstream's own tar.gz/docker ins
              os.path.join(PROJECT_ROOT, 'seahub/templates'),
          ],
          'APP_DIRS': True,
-@@ -879,11 +883,7 @@
+@@ -880,11 +884,7 @@
  ###################
  
  # Absolute filesystem path to the directory that will hold thumbnail files.
@@ -166,7 +166,7 @@ Comment: install-layout specific, not something upstream's own tar.gz/docker ins
  
 --- a/seahub/seahub/urls.py
 +++ b/seahub/seahub/urls.py
-@@ -1015,6 +1015,11 @@
+@@ -1018,6 +1018,11 @@
      from django.views.static import serve as static_view
      media_url = settings.MEDIA_URL.strip('/')
      urlpatterns += [

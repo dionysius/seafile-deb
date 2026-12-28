@@ -252,7 +252,7 @@ Forwarded: not-yet
 +        self._server.run()
 --- a/server/http-server.c
 +++ b/server/http-server.c
-@@ -3274,16 +3274,6 @@ http_server_run (void *arg)
+@@ -3275,16 +3275,6 @@ http_server_run (void *arg)
      HttpServerStruct *server = arg;
      HttpServer *priv = server->priv;
  
@@ -269,7 +269,7 @@ Forwarded: not-yet
      http_request_init (server);
  
      evhtp_use_threads (priv->evhtp, NULL, server->worker_threads, NULL);
-@@ -3433,6 +3423,19 @@ cleanup_expired_httptemp_file (void *arg)
+@@ -3434,6 +3424,19 @@ cleanup_expired_httptemp_file (void *arg)
  int
  seaf_http_server_start (HttpServerStruct *server)
  {
