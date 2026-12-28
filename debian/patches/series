@@ -4,3 +4,4 @@ seaf-fsck-fhs-paths.patch
 seahub-media-fhs-paths.patch
 seafevents-interval-int-default.patch
 systemd-readiness-notification.patch
+tempdir-from-environment.patch

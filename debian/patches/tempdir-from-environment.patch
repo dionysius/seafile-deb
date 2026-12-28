@@ -1,0 +1,121 @@
+Description: seahub, seafevents: follow TMPDIR for uploads and unpacked archives
+ The wiki page and Confluence imports, which seahub stages for seafevents, and
+ the sdoc import and export hardcode /tmp, which is memory-backed on current
+ distributions while the files have no size limit. Use python's temporary
+ directory instead, still /tmp unless TMPDIR is set; both processes need the
+ same one.
+Author: dionysius <dragon.dionysius@gmail.com>
+Forwarded: https://github.com/haiwen/seahub/issues/9905
+--- a/seafevents/wiki/confluence2wiki.py
++++ b/seafevents/wiki/confluence2wiki.py
+@@ -1,5 +1,6 @@
+ import os
+ import shutil
++import tempfile
+ 
+ import json
+ import logging
+@@ -26,7 +27,7 @@ def import_confluence_to_wiki_main(session, repo_id, space_key, file_path, usern
+     file_path = Path(file_path)
+     work_dir = file_path.parent
+     if (not file_path.is_absolute() or not work_dir.name.startswith('wiki-import-')
+-            or work_dir.is_symlink() or work_dir.resolve().parent != Path('/tmp').resolve()
++            or work_dir.is_symlink() or work_dir.resolve().parent != Path(tempfile.gettempdir()).resolve()
+             or file_path.is_symlink() or not file_path.is_file()):
+         raise ValueError('Invalid Confluence import workspace')
+ 
+--- a/seafevents/wiki/wiki2.py
++++ b/seafevents/wiki/wiki2.py
+@@ -1,5 +1,6 @@
+ import os
+ import shutil
++import tempfile
+ 
+ import json
+ import requests
+@@ -20,7 +21,7 @@ def import_wiki_page(session, repo_id, local_file_path, username, page_id, page_
+     local_file_path = Path(local_file_path)
+     work_dir = local_file_path.parent
+     if (not local_file_path.is_absolute() or not work_dir.name.startswith('wiki-page-import-')
+-            or work_dir.is_symlink() or work_dir.resolve().parent != Path('/tmp').resolve()
++            or work_dir.is_symlink() or work_dir.resolve().parent != Path(tempfile.gettempdir()).resolve()
+             or local_file_path.is_symlink() or not local_file_path.is_file()):
+         raise ValueError('Invalid wiki page import workspace')
+ 
+--- a/seahub/seahub/api2/endpoints/wiki2.py
++++ b/seahub/seahub/api2/endpoints/wiki2.py
+@@ -1945,7 +1945,7 @@ class ImportConfluenceView(APIView):
+             return api_error(status.HTTP_404_NOT_FOUND, 'Wiki not found')
+         work_dir = None
+         try:
+-            work_dir = tempfile.mkdtemp(prefix='wiki-import-', dir='/tmp')
++            work_dir = tempfile.mkdtemp(prefix='wiki-import-')
+             tmp_zip_file = os.path.join(work_dir, filename)
+             with open(tmp_zip_file, 'wb') as f:
+                 for chunk in file.chunks():
+@@ -2116,7 +2116,7 @@ class Wiki2ImportPageView(APIView):
+ 
+         work_dir = None
+         try:
+-            work_dir = tempfile.mkdtemp(prefix='wiki-page-import-', dir='/tmp')
++            work_dir = tempfile.mkdtemp(prefix='wiki-page-import-')
+             local_file_path = os.path.join(work_dir, filename)
+             with open(local_file_path, 'wb') as f:
+                 for chunk in file.chunks():
+--- a/seahub/seahub/seadoc/apis.py
++++ b/seahub/seahub/seadoc/apis.py
+@@ -3263,7 +3263,7 @@ class SeadocExportView(APIView):
+         if wiki_page_name:
+             response['Content-Disposition'] = 'attachment;filename*=UTF-8\'\'' + quote(wiki_page_name[:-4] + ZSDOC)
+ 
+-        tmp_dir = os.path.join('/tmp/sdoc', str(uuid_map.uuid))
++        tmp_dir = os.path.join(tempfile.gettempdir(), 'sdoc', str(uuid_map.uuid))
+         tmp_dict = os.path.normpath(tmp_dir)
+         if os.path.exists(tmp_dir):
+             shutil.rmtree(tmp_dir)
+@@ -3341,7 +3341,7 @@ class SdocImportView(APIView):
+ 
+         # upload file
+         tmp_dir = str(uuid.uuid4())
+-        tmp_extracted_path = os.path.join('/tmp/seahub', str(repo_id), 'sdoc_zip_extracted/', tmp_dir)
++        tmp_extracted_path = os.path.join(tempfile.gettempdir(), 'seahub', str(repo_id), 'sdoc_zip_extracted/', tmp_dir)
+         tmp_extracted_path = os.path.normpath(tmp_extracted_path)
+         try:
+             with ZipFile(uploaded_temp_path) as zip_file:
+--- a/seahub/seahub/seadoc/utils.py
++++ b/seahub/seahub/seadoc/utils.py
+@@ -444,7 +444,7 @@ def export_sdoc_prepare_images_folder(repo_id, doc_uuid, images_dir_id, username
+     file_obj = io.BytesIO(resp.content)
+     if is_zipfile(file_obj):
+         with ZipFile(file_obj) as zp:
+-            zp.extractall(os.path.join('/tmp/sdoc', doc_uuid, 'sdoc_asset'))
++            zp.extractall(os.path.join(tempfile.gettempdir(), 'sdoc', doc_uuid, 'sdoc_asset'))
+     return
+ 
+ 
+@@ -458,10 +458,10 @@ def export_sdoc(uuid_map, username):
+     doc_uuid = str(uuid_map.uuid)
+     repo_id = uuid_map.repo_id
+ 
+-    logger.info('Start prepare /tmp/sdoc/{}/zip_file.zip for export sdoc.'.format(doc_uuid))
++    logger.info('Start prepare sdoc/{}/zip_file.zip for export sdoc.'.format(doc_uuid))
+ 
+-    tmp_file_path = os.path.join('/tmp/sdoc', doc_uuid, 'sdoc_asset/')  # used to store asset files and json from file_server
+-    tmp_zip_path = os.path.join('/tmp/sdoc', doc_uuid, 'zip_file') + '.zip'  # zip path of zipped xxx.zip
++    tmp_file_path = os.path.join(tempfile.gettempdir(), 'sdoc', doc_uuid, 'sdoc_asset/')  # used to store asset files and json from file_server
++    tmp_zip_path = os.path.join(tempfile.gettempdir(), 'sdoc', doc_uuid, 'zip_file') + '.zip'  # zip path of zipped xxx.zip
+ 
+     logger.info('Clear tmp dirs and files before prepare.')
+     export_sdoc_clear_tmp_files_and_dirs(tmp_file_path, tmp_zip_path)
+@@ -490,9 +490,9 @@ def export_sdoc(uuid_map, username):
+ 
+     logger.info('Make zip file for download...')
+     try:
+-        shutil.make_archive('/tmp/sdoc/' + doc_uuid + '/zip_file', "zip", root_dir=tmp_file_path)
++        shutil.make_archive(os.path.join(tempfile.gettempdir(), 'sdoc', doc_uuid, 'zip_file'), "zip", root_dir=tmp_file_path)
+     except Exception as e:
+         logger.error('make zip failed. ERROR: {}'.format(e))
+         raise Exception('make zip failed. ERROR: {}'.format(e))
+-    logger.info('Create /tmp/sdoc/{}/zip_file.zip success!'.format(doc_uuid))
++    logger.info('Create sdoc/{}/zip_file.zip success!'.format(doc_uuid))
+     return tmp_zip_path
